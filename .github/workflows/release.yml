@@ -24,10 +24,17 @@ jobs:
       - run: npm run test:unit
       - run: npm run package
       - name: Publish release
+        # Works whether the tag was pushed with git (no release yet) or made with
+        # "Draft a new release" on GitHub (release already exists): either way the
+        # .wgt ends up attached, and v0.x versions are marked as pre-releases.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" build/Halftone.wgt \
-            --title "Halftone $GITHUB_REF_NAME" \
-            --generate-notes \
-            $([[ "$GITHUB_REF_NAME" == v0.* ]] && echo --prerelease)
+          TAG="$GITHUB_REF_NAME"
+          PRE=false; [[ "$TAG" == v0.* ]] && PRE=true
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/Halftone.wgt --clobber
+            gh release edit "$TAG" --prerelease="$PRE"
+          else
+            gh release create "$TAG" build/Halftone.wgt --title "Halftone $TAG" --generate-notes --prerelease="$PRE"
+          fi
