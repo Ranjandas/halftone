@@ -6,8 +6,9 @@
 :root{color-scheme:light dark;
   --paper:#efe9dc;--ink:#1f1d1a;--soft:#5c574f;--rule:#d3cbbb;--card:#f6f2e9;
   --c1:#c8604e;--c2:#4f6f9a;--c3:#d6a54a;--c4:#5f8f86;--c5:#8a6a8f;--accent:#b04f3e}
-@media (prefers-color-scheme:dark){:root{--paper:#25272b;--ink:#ebe5d8;--soft:#b4ad9f;--rule:#44464b;--card:#2d3034;
-  --c1:#5d7fa3;--c2:#b07b5b;--c3:#7da08f;--c4:#c9a55c;--c5:#8b6f99;--accent:#d9b56a}}
+@media (prefers-color-scheme:dark){:root{--paper:#25272b;--ink:#ebe5d8;--soft:#c2bbad;--rule:#4a4c51;--card:#2d3034;
+  --c1:#5d7fa3;--c2:#b07b5b;--c3:#7da08f;--c4:#c9a55c;--c5:#8b6f99;--accent:#d9b56a}
+  .blooms i{opacity:.42}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:88px}
@@ -59,12 +60,17 @@ pre code{background:none;padding:0}
 
 /* hero */
 .hero{position:relative;isolation:isolate;overflow:hidden}
+/* a paper wash fades the dots out behind the words, as in the launcher */
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 60% 85% at 18% 50%,var(--paper) 35%,transparent 75%),linear-gradient(90deg,var(--paper) 0,color-mix(in srgb,var(--paper) 60%,transparent) 30%,transparent 55%)}
+.hero h1,.hero .lead{text-shadow:0 0 18px var(--paper),0 0 4px var(--paper)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(36px,6vw,80px)}
 .lead{font-size:clamp(19px,2vw,22px);color:var(--soft)}
+.hero .lead{color:var(--ink)}
 .tv{border:10px solid #141414;border-bottom-width:14px;border-radius:14px;background:#000;aspect-ratio:16/9;box-shadow:0 30px 60px -30px rgba(0,0,0,.5);position:relative}
 .tv iframe{width:100%;height:100%;border:0;display:block;border-radius:3px}
 .tv::after{content:"";position:absolute;left:38%;right:38%;bottom:-34px;height:20px;border-radius:0 0 10px 10px;background:#141414}
-.tvnote{margin:44px auto 0;width:fit-content;max-width:100%;font-size:14px;color:var(--soft);text-align:center;background:var(--paper);padding:4px 14px;border-radius:99px}
+.tvnote{margin:44px auto 0;width:fit-content;max-width:100%;font-size:14px;color:var(--ink);text-align:center;background:var(--paper);border:2px solid var(--rule);padding:6px 16px;border-radius:99px}
 
 /* notes, cards, grids */
 .note{border:2px solid var(--ink);border-radius:16px;padding:16px 20px;background:color-mix(in srgb,var(--c3) 18%,var(--card))}
