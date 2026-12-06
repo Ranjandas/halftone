@@ -10,6 +10,8 @@ All nine launcher ideas are in the app as browser simulations with sample data. 
 - [x] Tizen `config.xml` and icon, so the app folder can be packaged as a `.wgt`
 - [x] GitHub Pages site with install guide, user guide and live demo
 - [x] CI for tests and Pages deployment
+- [x] Halftone's own permissions (application.launch, application.info, tv.inputdevice, internet)
+- [x] Release workflow: `Halftone.wgt` attached to each `v*` tag
 
 ## Feature to-dos
 
@@ -24,7 +26,7 @@ All nine launcher ideas are in the app as browser simulations with sample data. 
 | Gentle wind-down | "Time for a break?" after 2 h; paper warms and dims 10 pm–5 am | Make threshold and quiet hours settings; define a session |
 | Continue watching | 4 invented shows with generated duotone posters | Find a real data source (most streaming apps don't share watch history); fall back to recent apps or deep links |
 | Profiles | You, Guest, Kids with separate settings; optional "Who's watching?" | Editable names and avatars; optional PIN to leave Kids |
-| Rearranging tiles | Hold OK or M, move with left/right, down to hide; restore in settings | Populate from installed apps and launch them for real |
+| Rearranging tiles | Hold OK or M, move with left/right, down to hide; restore in settings. Tiles open the matching installed app by name | Build the app row from the installed apps list (icons, add/remove) |
 | Settings and themes | 7 themes, 8 patterns, per-profile settings in localStorage | App storage instead of localStorage; import/export |
 
 ## Platform groundwork
@@ -32,7 +34,9 @@ All nine launcher ideas are in the app as browser simulations with sample data. 
 - [ ] Try the install guide end to end on the S90H: Developer Mode, Samsung certificate, signed build ([quick-start](https://developer.samsung.com/smarttv/develop/getting-started/quick-start-guide.html), [first TV app](https://docs.tizen.org/application/web/get-started/tv/first-samsung-tv-app))
 - [ ] Split `app/index.html` further into modules: wallpaper, home rows, settings, overlays, navigation, storage
 - [ ] Test Back and colour keys on the real remote (registration is in place)
-- [ ] List and launch installed apps via the Tizen application API ([App Manager sample](https://docs.tizen.org/development/sample/web/Application/App_Manager))
+- [ ] Check app launching on the S90H (tiles match installed apps by name)
+- [ ] Switch HDMI/USB inputs from the Inputs row (needs a TV source API and permission)
+- [ ] Signed `.wgt` for TVs older than Tizen 7, where installers don't re-sign ([App Manager sample](https://docs.tizen.org/development/sample/web/Application/App_Manager))
 - [ ] Test wallpaper performance on the TV GPU; fall back to canvas or pre-rendered wallpaper if needed
 - [ ] Keep the 1920×1080 layout scaled to 4K; check text sharpness
 - [ ] Move settings into app storage

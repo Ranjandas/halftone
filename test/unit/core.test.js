@@ -150,3 +150,21 @@ test('remoteAction maps Samsung key codes and keyboard stand-ins', () => {
   assert.deepEqual(HC.remoteAction('4'), { type: 'blue' });
   assert.equal(HC.remoteAction('q'), null);
 });
+
+test('findInstalledApp matches tile names to installed TV apps', () => {
+  const apps = [
+    { id: 'sys.settings', name: 'Settings', show: false },
+    { id: 'netflix.id', name: 'Netflix', show: true },
+    { id: 'prime.id', name: 'Amazon Prime Video', show: true },
+    { id: 'disney.id', name: 'Disney Plus', show: true },
+    { id: 'yt.id', name: 'YouTube', show: true },
+    { id: 'ytkids.id', name: 'YouTube Kids', show: true },
+  ];
+  assert.equal(HC.findInstalledApp('Netflix', apps), 'netflix.id');
+  assert.equal(HC.findInstalledApp('Prime Video', apps), 'prime.id');
+  assert.equal(HC.findInstalledApp('Disney+', apps), 'disney.id');
+  assert.equal(HC.findInstalledApp('YouTube', apps), 'yt.id', 'exact match beats a longer name');
+  assert.equal(HC.findInstalledApp('Settings', apps), null, 'hidden system apps are skipped');
+  assert.equal(HC.findInstalledApp('Spotify', apps), null);
+  assert.equal(HC.findInstalledApp('Netflix', null), null);
+});

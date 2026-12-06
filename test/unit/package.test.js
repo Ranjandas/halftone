@@ -34,5 +34,7 @@ test('config.xml is a valid Tizen TV app definition', () => {
   assert.match(xml, /<content src="index\.html"\/>/);
   assert.match(xml, /<icon src="icon\.png"\/>/);
   assert.match(xml, /tizen:profile name="tv-samsung"/);
-  assert.match(xml, /privilege\/tv\.inputdevice/);
+  for (const p of ['tv.inputdevice', 'application.launch', 'application.info', 'internet']) {
+    assert.match(xml, new RegExp(`privilege/${p.replace('.', '\\.')}"`), `declares ${p}`);
+  }
 });

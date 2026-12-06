@@ -181,7 +181,30 @@
     return null;
   }
 
+  /** Compare app names loosely: "Disney+" matches "Disney Plus", "Prime Video" matches "Amazon Prime Video". */
+  function normaliseName(name) {
+    return String(name || '').toLowerCase().replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '');
+  }
+
+  /**
+   * Find the installed TV app for a tile name in the list from tizen.application.getAppsInfo().
+   * Prefers an exact name match, then a name that contains the tile name. Hidden system apps are skipped.
+   * Returns the app id, or null when nothing matches.
+   */
+  function findInstalledApp(tileName, apps) {
+    const want = normaliseName(tileName);
+    if (!want || !Array.isArray(apps)) return null;
+    const visible = apps.filter((a) => a && a.id && a.show !== false);
+    const exact = visible.find((a) => normaliseName(a.name) === want);
+    if (exact) return exact.id;
+    const partial = visible
+      .filter((a) => normaliseName(a.name).includes(want))
+      .sort((x, y) => normaliseName(x.name).length - normaliseName(y.name).length)[0];
+    return partial ? partial.id : null;
+  }
+
   return {
+    normaliseName, findInstalledApp,
     DAYPART, WEATHER_PATTERN, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings,
     moveTile, pickNext, scrollOffset, ambientNudge, remoteAction,

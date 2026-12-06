@@ -369,11 +369,21 @@ function moveStep(dir){st.order=HC.moveTile(st.order,st.hidden,moving,dir);rende
 function endMove(hide){const n=moving;moving=null;if(hide){st.hidden.push(n);toast(`${n} hidden. Bring it back in Settings`)}save();renderHome();
   (home.querySelector(`[data-tile="${hide?st.order.filter(x=>!st.hidden.includes(x))[0]:n}"]`)||home.querySelector('.f'))?.focus({preventScroll:true})}
 
+// ---- opening real apps on the TV (uses Halftone's application.info and application.launch permissions) ----
+let installed=null;
+try{tizen.application.getAppsInfo(list=>{installed=list},()=>{installed=null})}catch(e){}
+function openApp(name){
+  const id=installed&&HC.findInstalledApp(name,installed);
+  if(!id){toast(installed?`${name} isn't installed on this TV`:`Opening ${name}…`);return}
+  toast(`Opening ${name}…`);
+  try{tizen.application.launch(id,null,()=>toast(`Couldn't open ${name}`))}catch(e){toast(`Couldn't open ${name}`)}
+}
+
 // ---- clicks ----
 function act(b){
   const d=b.dataset;
   if(d.tile&&moving)return endMove(false);
-  if(d.app)toast(`Opening ${d.app}…`);
+  if(d.app)openApp(d.app);
   else if(d.act==='settings')show('settings','[data-theme][aria-pressed=true]');
   else if(d.act==='close')show('home','[data-act=settings]');
   else if(d.act==='who')show('who',`[data-prof=${store.cur}]`);

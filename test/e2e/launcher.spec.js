@@ -206,3 +206,30 @@ test.describe('features', () => {
     await expect(page.locator('#wotd')).not.toBeEmpty();
   });
 });
+
+test.describe('opening apps on a TV', () => {
+  // Fake the Tizen application API so the launcher behaves as it would on the TV.
+  const fakeTizen = () => {
+    window.__launched = [];
+    window.tizen = { application: {
+      getAppsInfo: (ok) => ok([{ id: 'nflx.app', name: 'Netflix', show: true }, { id: 'yt.app', name: 'YouTube', show: true }]),
+      launch: (id) => window.__launched.push(id),
+    } };
+  };
+
+  test('an installed app opens with its TV app id', async ({ page }) => {
+    await page.addInitScript(fakeTizen);
+    await openApp(page);
+    await page.locator('[data-tile="Netflix"]').click();
+    await expect(page.locator('#toast')).toHaveText('Opening Netflix…');
+    expect(await page.evaluate(() => window.__launched)).toEqual(['nflx.app']);
+  });
+
+  test('a tile for an app that is not installed says so', async ({ page }) => {
+    await page.addInitScript(fakeTizen);
+    await openApp(page);
+    await page.locator('[data-tile="Spotify"]').click();
+    await expect(page.locator('#toast')).toHaveText("Spotify isn't installed on this TV");
+    expect(await page.evaluate(() => window.__launched)).toEqual([]);
+  });
+});

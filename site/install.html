@@ -23,82 +23,91 @@
 </div></header>
 <main class="band"><div class="wrap">
 <h1>Install Halftone</h1>
-<p class="lead">Halftone installs on a Samsung TV as a developer app, from your computer, over your home network. It takes about 30 minutes the first time.</p>
+<p class="lead">Download one file and install it with a free installer app. No developer tools needed. It takes about 10 minutes the first time.</p>
 <div class="doc" style="margin-top:32px">
 <aside><nav class="toc" aria-label="On this page">
-  <a href="#before">Before you start</a><a href="#steps">Install, step by step</a><a href="#update">Update to a new version</a><a href="#browser">Try it without a TV</a><a href="#trouble">If something goes wrong</a>
+  <a href="#before">Before you start</a><a href="#easy">Easy install</a><a href="#update">Update</a><a href="#permissions">What Halftone can do</a><a href="#browser">Try it without a TV</a><a href="#source">Build from source</a><a href="#trouble">If something goes wrong</a>
 </nav></aside>
 <article>
 <section id="before">
   <h2>Before you start</h2>
   <ul>
-    <li>A Samsung TV running Tizen. Halftone is built and tested on the <strong>S90H</strong>. Other recent Samsung TVs should work but have not been tested.</li>
+    <li>A Samsung TV running Tizen. Halftone is built for the <strong>S90H</strong>. Other Samsung TVs from 2023 onwards should work but have not been tested.</li>
     <li>A Windows, macOS or Linux computer on the <strong>same network</strong> as the TV.</li>
-    <li>A free <strong>Samsung account</strong>, used to create the certificate that signs the app.</li>
-    <li><a href="https://nodejs.org/">Node.js</a> 20 or newer and <a href="https://git-scm.com/">Git</a>.</li>
+    <li>A free <strong>Samsung account</strong>. The installer uses it once to sign Halftone for your TV.</li>
   </ul>
-  <p class="note">Halftone opens like any other app from the Apps panel. Setting it as the TV's default home screen isn't supported yet; see the <a href="https://github.com/Ranjandas/halftone/blob/main/docs/TODO.md">open questions</a>.</p>
+  <p class="note"><strong>Early preview.</strong> Halftone opens from the Apps panel like any other app. It can't be set as the TV's default home screen yet. Weather and continue watching use sample data for now.</p>
 </section>
 
-<section id="steps">
-  <h2>Install, step by step</h2>
+<section id="easy">
+  <h2>Easy install</h2>
   <ol class="steps">
-    <li><h3>Get Halftone</h3>
-      <p>Download the code and build its stylesheet.</p>
-<pre><code>git clone https://github.com/Ranjandas/halftone.git
-cd halftone
-npm install
-npm run build:css</code></pre></li>
-    <li><h3>Install Tizen Studio</h3>
-      <p>Download <a href="https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html">Tizen Studio</a>. In its Package Manager, open <em>Extension SDK</em> and install <em>Samsung TV Extensions</em>. This also installs the <code>tizen</code> and <code>sdb</code> command-line tools.</p></li>
     <li><h3>Turn on Developer Mode on the TV</h3>
       <ol>
         <li>Find your computer's IP address, for example <code>192.168.1.20</code>.</li>
-        <li>On the TV, open the <strong>Apps</strong> panel and go to <strong>App Settings</strong>.</li>
+        <li>On the TV, open the <strong>Apps</strong> panel.</li>
         <li>Type <span class="key">1</span> <span class="key">2</span> <span class="key">3</span> <span class="key">4</span> <span class="key">5</span> with the remote or the on-screen keypad.</li>
         <li>Set <strong>Developer mode</strong> to <strong>On</strong>, enter your computer's IP address and choose <strong>OK</strong>.</li>
-        <li>Restart the TV. <em>Develop Mode</em> now shows at the top of the Apps panel.</li>
+        <li>Restart the TV.</li>
       </ol>
-      <p class="soft">Steps from <a href="https://developer.samsung.com/tv/develop/getting-started/using-sdk/tv-device">Samsung's TV developer guide</a>.</p></li>
-    <li><h3>Connect your computer to the TV</h3>
-      <p>Find the TV's IP address in its network settings. In Tizen Studio, open <strong>Tools › Device Manager › Remote Device Manager</strong>, add the TV with its IP address and port <code>26101</code>, and switch <strong>Connection</strong> on. From a terminal you can do the same with:</p>
-<pre><code>sdb connect 192.168.1.50</code></pre></li>
-    <li><h3>Create a Samsung certificate</h3>
-      <p>In Tizen Studio open <strong>Tools › Certificate Manager</strong>, add a profile, choose <strong>Samsung</strong> and <strong>TV</strong>, and sign in with your Samsung account. With the TV connected, its device ID is added to the certificate for you. Name the profile <code>halftone</code>.</p></li>
-    <li><h3>Package and install</h3>
-      <p>From the <code>halftone</code> folder, package the <code>app</code> folder, install it and start it. Use the TV's name from <code>sdb devices</code> as the target.</p>
-<pre><code>tizen package -t wgt -s halftone -- app
-tizen install -n Halftone.wgt -t YOUR_TV_NAME -- app
-tizen run -p HltnLnchr0.Halftone -t YOUR_TV_NAME</code></pre></li>
+      <p class="soft">You only do this once. Steps from <a href="https://developer.samsung.com/tv/develop/getting-started/using-sdk/tv-device">Samsung's TV guide</a>.</p></li>
+    <li><h3>Get an installer app</h3>
+      <p>Download <a href="https://github.com/reisxd/TizenBrewInstaller/releases/latest">TizenBrew Installer</a> for your computer and open it. You only use its installer: you don't need to install TizenBrew itself.</p>
+      <p class="soft">On macOS or Linux you may need to make the file runnable first with <code>chmod +x</code>.</p></li>
+    <li><h3>Install Halftone</h3>
+      <p>Choose the option to install an app from a GitHub repository and enter:</p>
+<pre><code>Ranjandas/halftone</code></pre>
+      <p>The installer downloads the latest <code>Halftone.wgt</code>, asks you to sign in to your Samsung account the first time, signs Halftone for your TV and installs it.</p></li>
     <li><h3>Open Halftone</h3>
-      <p>Halftone is now in the TV's Apps panel. Press <span class="key">S</span> on a keyboard or open <strong>Settings</strong> from the app row to choose a theme and the blocks you want. See the <a href="guide.html">user guide</a> for everything else.</p></li>
+      <p>Halftone is now in the TV's Apps panel. Open <strong>Settings</strong> from the last tile in the app row to pick a theme and the blocks you want. The <a href="guide.html">user guide</a> covers everything else.</p></li>
   </ol>
+  <p>Prefer to download the file yourself? Get <code>Halftone.wgt</code> from the <a href="https://github.com/Ranjandas/halftone/releases/latest">latest release</a> and install it with any <code>.wgt</code> installer, such as <a href="https://github.com/Jellyfin2Samsung/Samsung-Jellyfin-Installer">Samsung Jellyfin Installer</a>, which also accepts your own <code>.wgt</code> files.</p>
 </section>
 
 <section id="update">
-  <h2>Update to a new version</h2>
-  <p>Pull the latest code, rebuild and install again. Your settings are kept.</p>
-<pre><code>git pull
-npm install
-npm run build:css
-tizen package -t wgt -s halftone -- app
-tizen install -n Halftone.wgt -t YOUR_TV_NAME -- app</code></pre>
+  <h2>Update</h2>
+  <p>Run the installer again and enter <code>Ranjandas/halftone</code>. It always fetches the newest release, and your settings are kept. New releases are listed on the <a href="https://github.com/Ranjandas/halftone/releases">releases page</a>.</p>
+</section>
+
+<section id="permissions">
+  <h2>What Halftone can do on your TV</h2>
+  <p>Halftone asks the TV for four permissions, all of the ordinary kind any app can use:</p>
+  <table class="stack"><thead><tr><th>Permission</th><th>Why</th></tr></thead><tbody>
+    <tr><td>Read the list of apps</td><td>To match the app tiles to the apps installed on your TV.</td></tr>
+    <tr><td>Open other apps</td><td>So selecting Netflix, YouTube and the rest opens them.</td></tr>
+    <tr><td>Remote buttons</td><td>To use the red, green, yellow and blue buttons.</td></tr>
+    <tr><td>Internet</td><td>To load its typefaces. Halftone sends nothing about you anywhere.</td></tr>
+  </tbody></table>
 </section>
 
 <section id="browser">
   <h2>Try it without a TV</h2>
-  <p>Use the <a href="demo/">online demo</a>, or run it locally and open <code>http://localhost:4173/app/</code>:</p>
-<pre><code>npm run serve</code></pre>
-  <p>The keyboard stands in for the remote. The <a href="guide.html#remote">user guide</a> lists the keys.</p>
+  <p>Open the <a href="demo/">online demo</a>. The keyboard stands in for the remote; the <a href="guide.html#remote">user guide</a> lists the keys.</p>
+</section>
+
+<section id="source">
+  <h2>Build from source</h2>
+  <p>For developers who want to change Halftone. You need <a href="https://nodejs.org/">Node.js</a> 20 or newer, <a href="https://git-scm.com/">Git</a> and <a href="https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html">Tizen Studio</a> with the Samsung TV Extensions.</p>
+<pre><code>git clone https://github.com/Ranjandas/halftone.git
+cd halftone
+npm install
+npm run build:css
+npm test             # unit and browser tests
+npm run package      # writes build/Halftone.wgt (unsigned)</code></pre>
+  <p>To install your own build, either give <code>build/Halftone.wgt</code> to an installer app as above, or sign and install it with the Tizen tools. Create a Samsung certificate profile called <code>halftone</code> in Tizen Studio's Certificate Manager, connect the TV (port <code>26101</code>), then:</p>
+<pre><code>sdb connect 192.168.1.50
+tizen package -t wgt -s halftone -- app
+tizen install -n Halftone.wgt -t YOUR_TV_NAME -- app</code></pre>
+  <p>Releases are made by pushing a version tag such as <code>v0.2.0</code>; GitHub builds and attaches <code>Halftone.wgt</code>.</p>
 </section>
 
 <section id="trouble">
   <h2>If something goes wrong</h2>
   <table class="stack"><thead><tr><th>What you see</th><th>What to try</th></tr></thead><tbody>
-    <tr><td>Tizen Studio cannot find the TV</td><td>Check that both are on the same network and that the IP address you typed into Developer Mode is your computer's current address. Restart the TV after changing it.</td></tr>
-    <tr><td>Install fails with a certificate error</td><td>Create the certificate while the TV is connected, so its device ID is included. Then package again with that profile.</td></tr>
-    <tr><td>The app opens but the type looks plain</td><td>Halftone loads its typefaces from Google Fonts, so the TV needs an internet connection.</td></tr>
-    <tr><td>Colour buttons do nothing in the browser demo</td><td>Browsers have no colour buttons. Use the keys 1 to 4 instead.</td></tr>
+    <tr><td>The installer can't find the TV</td><td>Check both are on the same network, and that the IP address in Developer Mode is your computer's current address. Restart the TV after changing it.</td></tr>
+    <tr><td>Install fails with a certificate or signature error</td><td>Sign in to your Samsung account in the installer when asked. On TVs older than 2023 the installer may not sign packages; use the build-from-source steps instead.</td></tr>
+    <tr><td>An app tile says the app isn't installed</td><td>Install that app from the Samsung store first. Halftone matches tiles to apps by name.</td></tr>
+    <tr><td>The type looks plain</td><td>Halftone loads its typefaces from the internet, so the TV needs a connection.</td></tr>
   </tbody></table>
 </section>
 </article>
