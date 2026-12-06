@@ -4,3 +4,4 @@ test-results/
 playwright-report/
 *.wgt
 .sign/
+build/
