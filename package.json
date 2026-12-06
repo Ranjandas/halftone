@@ -1,0 +1,18 @@
+{
+  "name": "halftone",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A calm, colour e-paper style launcher for Samsung Tizen TVs",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i src/tailwind.css -o app/tailwind.css --minify",
+    "build": "npm run build:css && node scripts/build-site.js",
+    "serve": "node scripts/serve.js",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"test/unit/*.test.js\"",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "tailwindcss": "3.4.17"
+  }
+}

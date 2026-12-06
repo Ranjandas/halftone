@@ -1,0 +1,189 @@
+/* Halftone core: pure logic shared by the launcher UI and the tests.
+   No DOM access here, so every function can be unit-tested in Node. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.HalftoneCore = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /** Parts of the day for the "Follows the day" theme: [start hour, theme key, label]. */
+  const DAYPART = [[5, 'riso', 'Dawn'], [9, 'seaglass', 'Day'], [16, 'kraft', 'Golden hour'], [19, 'nightpaper', 'Night']];
+
+  /** Weather icon -> [wallpaper pattern, rotation in degrees] for the "Weather" pattern. */
+  const WEATHER_PATTERN = { sun: ['dots', 15], pc: ['hatch', 45], cloud: ['stipple', 0], rain: ['lines', 72] };
+
+  /** Which part of the day an hour (0-23) falls in. Hours before 5 am count as night. */
+  function dayPart(hour) {
+    if (hour < DAYPART[0][0]) return DAYPART[DAYPART.length - 1];
+    let part = DAYPART[0];
+    for (const p of DAYPART) if (hour >= p[0]) part = p;
+    return part;
+  }
+
+  /** The theme actually shown: the chosen one, or the part of the day's theme for "auto". */
+  function resolveTheme(choice, hour) {
+    return choice === 'auto' ? dayPart(hour)[1] : choice;
+  }
+
+  /** The concrete pattern and rotation for a chosen pattern, given the current weather icon. */
+  function resolvePattern(choice, weatherIcon, baseRotation) {
+    if (choice !== 'weather') return [choice, baseRotation];
+    return WEATHER_PATTERN[weatherIcon] || WEATHER_PATTERN.sun;
+  }
+
+  function greeting(hour) {
+    if (hour < 5) return 'Good night';
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    if (hour < 21) return 'Good evening';
+    return 'Good night';
+  }
+
+  const pad = (n) => String(n).padStart(2, '0');
+
+  /** Seconds -> "h:mm:ss". */
+  function formatDuration(totalSeconds) {
+    const s = Math.max(0, Math.floor(totalSeconds));
+    return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  }
+
+  /** Clock text parts for a Date: { hours, minutes, suffix }. */
+  function clockParts(date, h24) {
+    const h = date.getHours();
+    return {
+      hours: h24 ? pad(h) : String(h % 12 || 12),
+      minutes: pad(date.getMinutes()),
+      suffix: h24 ? '' : (h < 12 ? 'AM' : 'PM'),
+    };
+  }
+
+  /** Celsius -> display degrees in the chosen unit ("C" or "F"). */
+  function temperature(celsius, unit) {
+    return Math.round(unit === 'F' ? celsius * 9 / 5 + 32 : celsius) + '°';
+  }
+
+  function windSpeed(kmh, unit) {
+    return unit === 'F' ? Math.round(kmh * 0.621) + ' mph' : kmh + ' km/h';
+  }
+
+  /** Day of the year, 1-366: used as the morning edition number. */
+  function dayOfYear(date) {
+    const start = new Date(date.getFullYear(), 0, 0);
+    return Math.floor((date - start) / 864e5);
+  }
+
+  function wordOfTheDay(date, words) {
+    return words[dayOfYear(date) % words.length];
+  }
+
+  /** True once a session has run long enough for the gentle wind-down nudge. */
+  function isLongSession(seconds, enabled, thresholdSeconds = 7200) {
+    return Boolean(enabled) && seconds >= thresholdSeconds;
+  }
+
+  /** Quiet hours, when the paper warms and dims: 10 pm to 5 am. */
+  function isQuietHour(hour, enabled) {
+    return Boolean(enabled) && (hour >= 22 || hour < 5);
+  }
+
+  /** Next item in a list, wrapping round; unknown values start from the first. */
+  function cycle(list, current) {
+    const i = list.indexOf(current);
+    return list[(i + 1) % list.length];
+  }
+
+  /**
+   * Merge saved settings over defaults and repair anything out of date,
+   * such as a theme or pattern that no longer exists or apps added since.
+   */
+  function mergeSettings(defaults, saved, known) {
+    const v = saved && typeof saved === 'object' ? saved : {};
+    const s = { ...defaults, ...v, show: { ...defaults.show, ...(v.show || {}) } };
+    if (s.theme !== 'auto' && !known.themes.includes(s.theme)) s.theme = 'auto';
+    if (!known.patterns.includes(s.pattern)) s.pattern = defaults.pattern;
+    if (!['still', 'calm', 'eink'].includes(s.motion)) s.motion = 'calm';
+    const order = Array.isArray(s.order) ? s.order : [];
+    s.order = [...order.filter((n) => known.apps.includes(n)), ...known.apps.filter((n) => !order.includes(n))];
+    s.hidden = (Array.isArray(s.hidden) ? s.hidden : []).filter((n) => known.apps.includes(n));
+    return s;
+  }
+
+  /**
+   * Swap an app tile with its visible neighbour. Hidden apps keep their place.
+   * Returns a new order array (the input is not changed).
+   */
+  function moveTile(order, hidden, name, dir) {
+    const out = order.slice();
+    const visible = out.filter((n) => !hidden.includes(n));
+    const i = visible.indexOf(name);
+    const j = i + (dir === 'l' ? -1 : 1);
+    if (i < 0 || j < 0 || j >= visible.length) return out;
+    const a = out.indexOf(visible[i]);
+    const b = out.indexOf(visible[j]);
+    [out[a], out[b]] = [out[b], out[a]];
+    return out;
+  }
+
+  /**
+   * Spatial navigation for the D-pad: from the current box, pick the best box in a direction.
+   * Boxes are {left, top, width, height}. Returns the index into `boxes`, or -1.
+   */
+  function pickNext(current, boxes, dir) {
+    const ax = current.left + current.width / 2;
+    const ay = current.top + current.height / 2;
+    let best = -1;
+    let bestScore = Infinity;
+    boxes.forEach((r, i) => {
+      if (r === current) return;
+      const dx = r.left + r.width / 2 - ax;
+      const dy = r.top + r.height / 2 - ay;
+      const primary = { l: -dx, r: dx, u: -dy, d: dy }[dir];
+      const offAxis = dir === 'l' || dir === 'r' ? Math.abs(dy) : Math.abs(dx);
+      if (primary <= 4) return;
+      const score = primary + offAxis * 2.2;
+      if (score < bestScore) { bestScore = score; best = i; }
+    });
+    return best;
+  }
+
+  /**
+   * How far to scroll a column so a focused item stays inside the screen.
+   * top/bottom are the item's edges inside the column; base is where the column starts on screen.
+   */
+  function scrollOffset({ top, bottom, base, offset, viewport = 1080, margin = 90 }) {
+    let off = offset;
+    if (base + bottom - off > viewport - margin) off = base + bottom - (viewport - margin);
+    if (base + top - off < margin) off = Math.max(0, base + top - margin);
+    return off;
+  }
+
+  /** A small random nudge for the ambient clock, so no pixel stays lit in one place. */
+  function ambientNudge(random = Math.random, range = { x: 130, y: 100 }) {
+    return {
+      x: Math.round(random() * range.x * 2 - range.x),
+      y: Math.round(random() * range.y * 2 - range.y),
+    };
+  }
+
+  /** Remote keys: Samsung key codes, with keyboard stand-ins for the browser demo. */
+  function remoteAction(key, keyCode) {
+    const dirs = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' };
+    if (dirs[key]) return { type: 'move', dir: dirs[key] };
+    if (key === 'Enter' || key === ' ') return { type: 'ok' };
+    if (key === 'Escape' || key === 'Backspace' || keyCode === 10009) return { type: 'back' };
+    if (key === 's' || key === 'S' || keyCode === 10133) return { type: 'settings' };
+    if (key === 'm' || key === 'M') return { type: 'moveTile' };
+    if (key === '1' || keyCode === 403) return { type: 'red' };
+    if (key === '2' || keyCode === 404) return { type: 'green' };
+    if (key === '3' || keyCode === 405) return { type: 'yellow' };
+    if (key === '4' || keyCode === 406) return { type: 'blue' };
+    return null;
+  }
+
+  return {
+    DAYPART, WEATHER_PATTERN, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
+    temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings,
+    moveTile, pickNext, scrollOffset, ambientNudge, remoteAction,
+  };
+});

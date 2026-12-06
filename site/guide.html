@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Halftone user guide</title>
+<meta name="description" content="How to use Halftone, the paper-calm TV launcher.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><img src="icon.png" alt="">Halftone</a>
+  <nav aria-label="Site">
+    <a href="./">Home</a>
+    <a href="install.html">Install</a>
+    <a href="guide.html" aria-current="page">User guide</a>
+    <a href="demo/">Try the demo</a>
+    <a href="https://github.com/Ranjandas/halftone">GitHub</a>
+  </nav>
+</div></header>
+<main class="band"><div class="wrap">
+<h1>User guide</h1>
+<p class="lead">Everything Halftone does, and how to do it with the remote.</p>
+<div class="doc" style="margin-top:32px">
+<aside><nav class="toc" aria-label="On this page">
+  <a href="#home">The home screen</a><a href="#remote">Using the remote</a><a href="#settings">Settings</a><a href="#themes">Themes and patterns</a><a href="#ambient">Ambient mode</a><a href="#profiles">Profiles</a><a href="#apps">Arranging apps</a><a href="#winddown">Wind-down</a><a href="#data">Your data</a>
+</nav></aside>
+<article>
+<section id="home">
+  <h2>The home screen</h2>
+  <p>From top to bottom, the home screen shows:</p>
+  <table class="stack"><thead><tr><th>Block</th><th>What it shows</th></tr></thead><tbody>
+    <tr><td>Morning edition</td><td>A newspaper-style header with today's edition number, a word of the day and the sunset time.</td></tr>
+    <tr><td>Clock and date</td><td>A large clock with a greeting for the time of day.</td></tr>
+    <tr><td>Session timer</td><td>How long the TV has been on in this session.</td></tr>
+    <tr><td>Profile</td><td>Who is watching. Select it to switch.</td></tr>
+    <tr><td>Weather</td><td>Today's weather and a 5-day forecast.</td></tr>
+    <tr><td>Continue watching</td><td>Shows you were part-way through, with progress.</td></tr>
+    <tr><td>Apps and Inputs</td><td>Your apps, the Settings tile, and the TV's HDMI and USB inputs.</td></tr>
+  </tbody></table>
+  <p>Every block can be turned off in <a href="#settings">Settings</a>. When you move down to the lower rows, the screen slides up to keep them in view.</p>
+</section>
+
+<section id="remote">
+  <h2>Using the remote</h2>
+  <table><thead><tr><th>Remote</th><th>Keyboard</th><th>What it does</th></tr></thead><tbody>
+    <tr><td>Arrows</td><td><span class="key">←</span> <span class="key">→</span> <span class="key">↑</span> <span class="key">↓</span></td><td>Move between items</td></tr>
+    <tr><td>OK</td><td><span class="key">Enter</span></td><td>Open the highlighted item</td></tr>
+    <tr><td>Hold OK on an app</td><td><span class="key">M</span></td><td>Move or hide that app</td></tr>
+    <tr><td>Back</td><td><span class="key">Esc</span></td><td>Close the current screen</td></tr>
+    <tr><td><span class="rk" style="background:#d8473d"></span>Red</td><td><span class="key">1</span></td><td>Next theme</td></tr>
+    <tr><td><span class="rk" style="background:#3f9a54"></span>Green</td><td><span class="key">2</span></td><td>Next wallpaper pattern</td></tr>
+    <tr><td><span class="rk" style="background:#e6b83a"></span>Yellow</td><td><span class="key">3</span></td><td>Ambient mode</td></tr>
+    <tr><td><span class="rk" style="background:#3d6fc4"></span>Blue</td><td><span class="key">4</span></td><td>Switch profile</td></tr>
+    <tr><td>Settings tile</td><td><span class="key">S</span></td><td>Open settings</td></tr>
+  </tbody></table>
+</section>
+
+<section id="settings">
+  <h2>Settings</h2>
+  <p>Open Settings from the last tile in the Apps row. Settings belong to the current profile and are saved as soon as you change them.</p>
+  <ul>
+    <li><strong>Theme</strong> and <strong>Wallpaper pattern</strong>: see below.</li>
+    <li><strong>Show on home screen</strong>: a switch for each block.</li>
+    <li><strong>Wallpaper motion</strong>: Still, Flowing, or E-ink steps, which moves in small jumps and flashes once a minute like an e-ink screen.</li>
+    <li><strong>Pattern size</strong>, <strong>Clock</strong> (12 or 24-hour), <strong>Temperature</strong> (°C or °F) and <strong>Weather city</strong>.</li>
+    <li><strong>Ambient mode after</strong>: never, or after 1, 5 or 15 minutes without a button press.</li>
+    <li><strong>Gentle wind-down</strong> and <strong>Ask who's watching at start</strong>.</li>
+    <li><strong>Hidden apps</strong>: bring back apps you hid.</li>
+    <li><strong>Try it out</strong>: preview dawn, golden hour, night or a long session. These previews are not saved.</li>
+    <li><strong>Reset this profile</strong> puts the profile back to its starting settings.</li>
+  </ul>
+</section>
+
+<section id="themes">
+  <h2>Themes and patterns</h2>
+  <p>Seven themes: <strong>Follows the day</strong>, Newsprint, Sea glass, Riso, Kraft, Moss and Night paper. Follows the day uses Riso from 5 am, Sea glass from 9 am, Kraft from 4 pm and Night paper from 7 pm, with a short e-ink flash at each change.</p>
+  <p>Eight wallpaper patterns: Halftone, Engraved, Crosshatch, Dither, Stipple, Ripples, Smooth and <strong>Weather</strong>. Weather picks the pattern from the forecast: dots for sun, crosshatch for some cloud, stipple for fog and slanted lines for rain.</p>
+</section>
+
+<section id="ambient">
+  <h2>Ambient mode</h2>
+  <p>Ambient mode hides everything but the wallpaper, a large clock, the date and the weather. The clock moves a few pixels every minute and the screen refreshes like e-ink. This helps protect OLED screens from burn-in. Press any button to return.</p>
+</section>
+
+<section id="profiles">
+  <h2>Profiles</h2>
+  <p>There are three profiles: You, Guest and Kids. Each one keeps its own theme, blocks and app layout. Kids starts with the Riso theme and the Ripples pattern, and hides the browser, Plex, Live TV, weather and inputs. Press <span class="rk" style="background:#3d6fc4"></span>Blue or select your profile on the home screen to switch.</p>
+</section>
+
+<section id="apps">
+  <h2>Arranging apps</h2>
+  <ol>
+    <li>Highlight an app and hold <strong>OK</strong> until it lifts.</li>
+    <li>Press <strong>left</strong> or <strong>right</strong> to move it.</li>
+    <li>Press <strong>OK</strong> to put it down, or <strong>down</strong> to hide it.</li>
+  </ol>
+  <p>Hidden apps come back from Settings › Hidden apps.</p>
+</section>
+
+<section id="winddown">
+  <h2>Wind-down</h2>
+  <p>With Gentle wind-down on, the session timer turns a soft colour and says "Time for a break?" after two hours. Between 10 pm and 5 am the paper also warms and dims a little. Turn it off in Settings.</p>
+</section>
+
+<section id="data">
+  <h2>Your data</h2>
+  <p>Settings are stored on the TV and never leave it. Halftone sends nothing to any server. It only loads its typefaces from Google Fonts.</p>
+</section>
+</article>
+</div>
+</div></main>
+<footer class="rule"><div class="wrap">
+  <span>Halftone is an independent, open-source project. It is not made by or affiliated with Samsung.</span>
+  <span><a href="https://github.com/Ranjandas/halftone">Source on GitHub</a></span>
+</div></footer>
+<script>
+{for(const pre of document.querySelectorAll('pre')){const b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(pre.querySelector('code').textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)});pre.appendChild(b)}}
+</script>
+</body>
+</html>

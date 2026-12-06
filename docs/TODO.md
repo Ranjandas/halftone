@@ -1,6 +1,15 @@
 # Halftone: build to-do
 
-All nine launcher ideas are in the mock-up as browser simulations with sample data. The real Tizen build needs live data, TV platform APIs and packaging for each.
+All nine launcher ideas are in the app as browser simulations with sample data. The real Tizen build needs live data and TV platform APIs for each.
+
+## Done
+
+- [x] Pure logic split into `app/core.js` with unit tests
+- [x] Browser tests that drive the launcher with remote keys, plus site checks
+- [x] Tailwind compiled at build time (no CDN on the TV)
+- [x] Tizen `config.xml` and icon, so the app folder can be packaged as a `.wgt`
+- [x] GitHub Pages site with install guide, user guide and live demo
+- [x] CI for tests and Pages deployment
 
 ## Feature to-dos
 
@@ -20,14 +29,14 @@ All nine launcher ideas are in the mock-up as browser simulations with sample da
 
 ## Platform groundwork
 
-- [ ] Tizen Studio with the TV extension, Developer Mode on the TV, signed test build ([quick-start](https://developer.samsung.com/smarttv/develop/getting-started/quick-start-guide.html), [first TV app](https://docs.tizen.org/application/web/get-started/tv/first-samsung-tv-app))
-- [ ] Replace the Tailwind CDN with a build step that outputs compiled CSS
-- [ ] Split the mock-up into modules: wallpaper, home rows, settings, overlays, navigation, storage
-- [ ] Register Back and colour keys via the TV input device API
+- [ ] Try the install guide end to end on the S90H: Developer Mode, Samsung certificate, signed build ([quick-start](https://developer.samsung.com/smarttv/develop/getting-started/quick-start-guide.html), [first TV app](https://docs.tizen.org/application/web/get-started/tv/first-samsung-tv-app))
+- [ ] Split `app/index.html` further into modules: wallpaper, home rows, settings, overlays, navigation, storage
+- [ ] Test Back and colour keys on the real remote (registration is in place)
 - [ ] List and launch installed apps via the Tizen application API ([App Manager sample](https://docs.tizen.org/development/sample/web/Application/App_Manager))
 - [ ] Test wallpaper performance on the TV GPU; fall back to canvas or pre-rendered wallpaper if needed
 - [ ] Keep the 1920×1080 layout scaled to 4K; check text sharpness
 - [ ] Move settings into app storage
+- [ ] Bundle the two typefaces with the app so it works without internet
 
 ## Open questions and risks
 

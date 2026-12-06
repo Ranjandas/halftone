@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Halftone · a paper-calm TV launcher</title>
+<meta name="description" content="Halftone is a calm, colour e-paper style launcher for Samsung Tizen TVs.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><img src="icon.png" alt="">Halftone</a>
+  <nav aria-label="Site">
+    <a href="./" aria-current="page">Home</a>
+    <a href="install.html">Install</a>
+    <a href="guide.html">User guide</a>
+    <a href="demo/">Try the demo</a>
+    <a href="https://github.com/Ranjandas/halftone">GitHub</a>
+  </nav>
+</div></header>
+<main>
+<section class="hero">
+  <div class="blooms" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="wrap">
+    <div>
+      <h1>Halftone</h1>
+      <p class="lead">A calm home screen for your Samsung TV, printed in soft inks on paper. The time, the weather and your apps, and nothing shouting at you.</p>
+      <div class="btns"><a class="btn primary" href="demo/">Try the demo</a><a class="btn" href="install.html">Install on your TV</a></div>
+    </div>
+    <div>
+      <div class="tv"><iframe src="demo/" title="Halftone live demo" loading="lazy"></iframe></div>
+      <p class="tvnote">This is the real launcher running live. Click it, then use the arrow keys, Enter, S and 1 to 4.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band rule"><div class="wrap">
+  <p class="note"><strong>Early preview.</strong> Halftone runs in any browser today and can be installed on a Samsung TV in Developer Mode. Weather, continue watching and the app list use sample data for now. Live data is on the <a href="https://github.com/Ranjandas/halftone/blob/main/docs/TODO.md">to-do list</a>.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Made for the sofa</h2>
+  <p class="lead">Everything is big enough to read from across the room and works with the four arrows and OK.</p>
+  <div class="grid" style="margin-top:28px">
+    <div class="card" style="--hi:var(--c1)"><div class="dot"></div><h3>A living paper wallpaper</h3><p>Soft ink blooms drift behind a printed pattern: halftone dots, engraved lines, crosshatch, dither, stipple or ripples.</p></div>
+    <div class="card" style="--hi:var(--c2)"><div class="dot"></div><h3>Paper that follows the day</h3><p>Rosy at dawn, crisp at midday, golden in the late afternoon and dark Night paper after sunset.</p></div>
+    <div class="card" style="--hi:var(--c3)"><div class="dot"></div><h3>Weather you can see</h3><p>A clear weather card, and a wallpaper that turns to falling lines when it rains and soft grain on a foggy day.</p></div>
+    <div class="card" style="--hi:var(--c4)"><div class="dot"></div><h3>Kind to OLED screens</h3><p>Ambient mode fades to a quiet clock that moves a few pixels every minute, so nothing stays lit in one place.</p></div>
+    <div class="card" style="--hi:var(--c5)"><div class="dot"></div><h3>Yours to arrange</h3><p>Turn any block on or off, hold OK to move or hide an app, and give everyone at home their own profile.</p></div>
+    <div class="card" style="--hi:var(--c1)"><div class="dot"></div><h3>A gentle wind-down</h3><p>After a long session the timer kindly suggests a break, and late at night the paper warms and dims.</p></div>
+  </div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+  <h2>Seven paper themes</h2>
+  <p class="soft">Each theme is one paper, one ink and five soft printing colours.</p>
+  <div class="swatches" style="margin-top:22px" id="sw"></div>
+</div></section>
+</main>
+<script>
+{const T=[['Follows the day',['#f4e8e1','#e4eae2','#dcc8a8','#25272b']],['Newsprint',['#efe9dc','#c8604e','#4f6f9a','#d6a54a']],['Sea glass',['#e4eae2','#6fa3a0','#93bfa0','#d9c487']],['Riso',['#f4e8e1','#e0708a','#f2a65a','#6b8ec7']],['Kraft',['#dcc8a8','#a4553a','#3f5f6e','#c99645']],['Moss',['#e8e6d5','#7d9566','#b9a35a','#5d7e7a']],['Night paper',['#25272b','#5d7fa3','#b07b5b','#c9a55c']]];
+ document.getElementById('sw').innerHTML=T.map(([n,c])=>`<div class="sw"><div class="ink">${c.map(x=>`<span style="background:${x}"></span>`).join('')}</div><div>${n}</div></div>`).join('')}
+</script>
+<footer class="rule"><div class="wrap">
+  <span>Halftone is an independent, open-source project. It is not made by or affiliated with Samsung.</span>
+  <span><a href="https://github.com/Ranjandas/halftone">Source on GitHub</a></span>
+</div></footer>
+<script>
+{for(const pre of document.querySelectorAll('pre')){const b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(pre.querySelector('code').textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)});pre.appendChild(b)}}
+</script>
+</body>
+</html>

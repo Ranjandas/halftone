@@ -1,0 +1,208 @@
+const { test, expect } = require('@playwright/test');
+const { press, focused, openApp } = require('./helpers');
+
+test.describe('home screen', () => {
+  test('loads without errors and shows the core blocks', async ({ page }) => {
+    const errors = await openApp(page);
+    await expect(page.locator('#time')).toHaveText(/^\d{1,2}:\d{2}$/);
+    await expect(page.locator('#sess')).toHaveText(/^0:00:\d{2}$/);
+    await expect(page.locator('#wTemp')).toHaveText(/°$/);
+    await expect(page.locator('#wDays > div')).toHaveCount(5);
+    await expect(page.locator('#cont button')).toHaveCount(4);
+    await expect(page.locator('#apps button')).toHaveCount(9);
+    expect(errors).toEqual([]);
+  });
+
+  test('starts on the first continue-watching card', async ({ page }) => {
+    await openApp(page);
+    expect((await focused(page)).app).toBe('The Long Tide');
+  });
+
+  test('arrow keys move focus between rows and along a row', async ({ page }) => {
+    await openApp(page);
+    await press(page, 'ArrowDown');
+    expect((await focused(page)).tile).toBe('Live TV');
+    await press(page, 'ArrowRight', 2);
+    expect((await focused(page)).tile).toBe('Netflix');
+    await press(page, 'ArrowUp');
+    expect((await focused(page)).app).toBeTruthy();
+    expect((await focused(page)).tile).toBeNull();
+  });
+
+  test('the session timer counts up', async ({ page }) => {
+    await openApp(page);
+    const first = await page.locator('#sess').textContent();
+    await page.waitForTimeout(2100);
+    expect(await page.locator('#sess').textContent()).not.toBe(first);
+  });
+
+  test('OK on an app shows that it is opening', async ({ page }) => {
+    await openApp(page);
+    await press(page, 'ArrowDown');
+    await press(page, 'Enter');
+    await expect(page.locator('#toast')).toHaveText('Opening Live TV…');
+  });
+});
+
+test.describe('settings', () => {
+  test('S opens settings and Back closes it', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await expect(page.locator('#settings')).not.toHaveClass(/off/);
+    await press(page, 'Escape');
+    await expect(page.locator('#settings')).toHaveClass(/off/);
+  });
+
+  test('turning a block off hides it and survives a reload', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-tog="weather"]').click();
+    await expect(page.locator('[data-tog="weather"]')).toHaveAttribute('aria-checked', 'false');
+    await press(page, 'Escape');
+    await expect(page.locator('[data-sec="weather"]')).toBeHidden();
+    await page.reload();
+    await expect(page.locator('#time')).toBeVisible();
+    await expect(page.locator('[data-sec="weather"]')).toBeHidden();
+  });
+
+  test('picking a theme recolours the paper and is remembered', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-theme="kraft"]').click();
+    const paper = () => page.evaluate(() => document.getElementById('stage').style.getPropertyValue('--paper'));
+    expect(await paper()).toBe('#dcc8a8');
+    await page.reload();
+    await expect(page.locator('#time')).toBeVisible();
+    expect(await paper()).toBe('#dcc8a8');
+  });
+
+  test('every wallpaper pattern can be selected without errors', async ({ page }) => {
+    const errors = await openApp(page);
+    await press(page, 's');
+    const patterns = await page.locator('[data-pat]').evaluateAll((els) => els.map((e) => e.dataset.pat));
+    expect(patterns.length).toBeGreaterThanOrEqual(8);
+    for (const p of patterns) {
+      await page.locator(`[data-pat="${p}"]`).click();
+      await expect(page.locator(`[data-pat="${p}"]`)).toHaveAttribute('aria-pressed', 'true');
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('the 24-hour clock drops AM and PM', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-pref="h24"][data-val="true"]').click();
+    await expect(page.locator('#ampm')).toHaveText('');
+  });
+
+  test('Fahrenheit converts the weather', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-pref="unit"][data-val="F"]').click();
+    await expect(page.locator('#wTemp')).toHaveText('72°');
+  });
+
+  test('settings scroll to keep the focused control on screen', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await press(page, 'ArrowDown', 12);
+    // The column slides in e-ink steps, so wait for it to settle.
+    await expect.poll(() => page.evaluate(() => document.activeElement.getBoundingClientRect().bottom)).toBeLessThanOrEqual(1080);
+    expect(await page.evaluate(() => Number(document.getElementById('panel').dataset.off))).toBeGreaterThan(0);
+  });
+});
+
+test.describe('features', () => {
+  test('follows the day: previewing night switches to Night paper', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-theme="auto"]').click();
+    await page.locator('[data-prev="hour"][data-val="23"]').click();
+    const paper = await page.evaluate(() => document.getElementById('stage').style.getPropertyValue('--paper'));
+    expect(paper).toBe('#25272b');
+    await expect(page.locator('#stage')).toHaveClass(/warm/);
+  });
+
+  test('wind-down: a long session shows a gentle nudge', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-prev="late"][data-val="true"]').click();
+    await press(page, 'Escape');
+    await expect(page.locator('#sessLbl')).toHaveText('Time for a break?');
+    await expect(page.locator('#sessChip')).toHaveClass(/late/);
+  });
+
+  test('colour buttons: red changes theme, green changes pattern', async ({ page }) => {
+    await openApp(page);
+    await press(page, '1');
+    await expect(page.locator('#toast')).toContainText('Theme:');
+    await press(page, '2');
+    await expect(page.locator('#toast')).toContainText('Pattern:');
+  });
+
+  test('ambient mode opens with yellow and any button returns', async ({ page }) => {
+    await openApp(page);
+    await press(page, '3');
+    await expect(page.locator('#amb')).not.toHaveClass(/off/);
+    await expect(page.locator('#home')).toBeHidden();
+    await press(page, 'ArrowLeft');
+    await expect(page.locator('#amb')).toHaveClass(/off/);
+    await expect(page.locator('#home')).toBeVisible();
+  });
+
+  test('ambient mode starts by itself after the idle time', async ({ page }) => {
+    await page.clock.install();
+    await openApp(page);
+    await page.clock.fastForward('05:05');
+    await expect(page.locator('#amb')).not.toHaveClass(/off/);
+  });
+
+  test('profiles keep separate settings', async ({ page }) => {
+    await openApp(page);
+    await press(page, '4');
+    await expect(page.locator('#who')).not.toHaveClass(/off/);
+    await page.locator('[data-prof="kids"]').click();
+    await expect(page.locator('#profChip')).toContainText('Kids');
+    await expect(page.locator('[data-tile="Browser"]')).toHaveCount(0);
+    await expect(page.locator('[data-sec="weather"]')).toBeHidden();
+    await press(page, '4');
+    await page.locator('[data-prof="you"]').click();
+    await expect(page.locator('[data-tile="Browser"]')).toHaveCount(1);
+    await expect(page.locator('[data-sec="weather"]')).toBeVisible();
+  });
+
+  test('tiles can be moved and hidden with the remote, then restored', async ({ page }) => {
+    await openApp(page);
+    await press(page, 'ArrowDown');
+    await press(page, 'm');
+    await expect(page.locator('[data-tile="Live TV"]')).toHaveClass(/moving/);
+    await press(page, 'ArrowRight');
+    const order = () => page.locator('#apps [data-tile]').evaluateAll((els) => els.map((e) => e.dataset.tile));
+    expect((await order()).slice(0, 2)).toEqual(['YouTube', 'Live TV']);
+    await press(page, 'Enter');
+    await expect(page.locator('[data-tile="Live TV"]')).not.toHaveClass(/moving/);
+    await press(page, 'm');
+    await press(page, 'ArrowDown');
+    await expect(page.locator('[data-tile="Live TV"]')).toHaveCount(0);
+    await press(page, 's');
+    await page.locator('[data-act="unhide"]').click();
+    await press(page, 'Escape');
+    await expect(page.locator('[data-tile="Live TV"]')).toHaveCount(1);
+  });
+
+  test('holding OK on a tile starts moving it', async ({ page }) => {
+    await openApp(page);
+    await press(page, 'ArrowDown');
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(700);
+    await page.keyboard.up('Enter');
+    await expect(page.locator('[data-tile="Live TV"]')).toHaveClass(/moving/);
+    await expect(page.locator('#toast')).not.toContainText('Opening');
+  });
+
+  test('morning edition shows an edition number and a word of the day', async ({ page }) => {
+    await openApp(page);
+    await expect(page.locator('#edNo')).toHaveText(/^Edition No\. \d+$/);
+    await expect(page.locator('#wotd')).not.toBeEmpty();
+  });
+});
