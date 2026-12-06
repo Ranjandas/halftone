@@ -58,8 +58,9 @@ pre code{background:none;padding:0}
 .blooms i:nth-child(3){width:34%;height:44%;left:30%;top:44%;background:var(--c3);animation-duration:31s}
 @keyframes drift{to{transform:translate(-8%,6%) scale(1.15)}}
 
-/* hero: plain paper behind the words; the halftone bloom is a soft print behind the TV only */
-.hero{position:relative;isolation:isolate;overflow:hidden;border-bottom:1px solid var(--rule)}
+/* hero: a faint ink-tinted band behind the words; the halftone bloom is a soft print behind the TV only */
+.hero{position:relative;isolation:isolate;overflow:hidden;border-bottom:1px solid var(--rule);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c4) 9%,var(--paper)),color-mix(in srgb,var(--c2) 7%,var(--paper)) 55%,color-mix(in srgb,var(--c1) 7%,var(--paper)))}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(36px,6vw,80px)}
 .lead{font-size:clamp(19px,2vw,22px);color:var(--soft)}
 .stage{position:relative;isolation:isolate}
