@@ -41,7 +41,7 @@ function act(b){
   else if(d.theme){st.theme=d.theme;flash();rerender(`[data-theme=${d.theme}]`)}
   else if(d.tog){st.show[d.tog]=!st.show[d.tog];rerender(`[data-tog=${d.tog}]`)}
   else if(d.key){const choices=HC.keyChoices(KNOWN.apps);st.keys={...st.keys,[d.key]:HC.cycle(choices,st.keys[d.key])};rerender(`[data-key=${d.key}]`)}
-  else if(d.pref){const k=d.pref,v=d.val;if(k==='ask')store.ask=v==='true';else st[k]=(k==='h24'||k==='wind'||k==='shift')?v==='true':v;rerender(`[data-pref=${k}][data-val="${v}"]`)}
+  else if(d.pref){const k=d.pref,v=d.val;if(k==='ask')store.ask=v==='true';else st[k]=(k==='h24'||k==='wind'||k==='shift'||k==='comeBack')?v==='true':v;rerender(`[data-pref=${k}][data-val="${v}"]`)}
   else if(d.prev){const k=d.prev,v=d.val;if(k==='part')prev.part=v==='live'?null:v;else prev.late=v==='true';rerender(`[data-prev=${k}][data-val="${v}"]`)}
 }
 stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.focus({preventScroll:true});act(b)});

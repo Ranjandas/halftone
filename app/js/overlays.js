@@ -146,6 +146,7 @@ function watchSource(source,label){
 let childApp=null,childPoll=null;
 function stopChildPoll(){clearInterval(childPoll);childPoll=null;childApp=null}
 function openAsChild(id,label){
+  if(!st.comeBack){launchId(id,label);return}
   // an app that's already running before it opens is one the TV keeps resident: it never leaves the list, so don't follow it
   try{tizen.application.getAppsContext(list=>{const resident=list.some(c=>c.appId===id);launchId(id,label,resident?null:()=>watchChild(id))},()=>launchId(id,label))}
   catch(e){launchId(id,label)}

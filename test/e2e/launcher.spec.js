@@ -471,6 +471,13 @@ test('on a TV, Halftone comes back once an app it opened has closed', async ({ p
   expect(await page.evaluate(() => window.__calls)).toEqual([['launch', 'abc.iview']]);
   await page.evaluate(() => { window.__running = ['x']; });
   await expect.poll(() => page.evaluate(() => window.__calls)).toEqual([['launch', 'abc.iview'], ['launch', 'x']]);
+  // with "When an app closes: Samsung's home", Halftone stays out of the way
+  await page.evaluate(() => { st.comeBack = false; window.__running = ['x']; window.__calls = []; openApp('ABC iview'); window.__running = ['x', 'abc.iview']; });
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => { window.__running = ['x']; });
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__calls)).toEqual([['launch', 'abc.iview']]);
+  await page.evaluate(() => { st.comeBack = true; });
   // an app the TV keeps running all the time isn't followed
   await page.evaluate(() => { window.__running = ['x', 'abc.iview']; window.__calls = []; openApp('ABC iview'); window.__running = ['x']; });
   await page.waitForTimeout(2500);
