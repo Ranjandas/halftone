@@ -448,7 +448,7 @@ test('the Inputs row lists the TV\'s connected sources and switches to one', asy
   await expect(page.locator('#toast')).toHaveText('Switching to HDMI 2…');
   expect(await page.evaluate(() => window.__calls)).toEqual([['setSource', 'HDMI2', 'MAIN'], ['launch', 'org.tizen.tv-viewer'], ['hide']]);
   await page.locator('[data-input="all"]').dispatchEvent('click');
-  expect((await page.evaluate(() => window.__calls)).pop()).toEqual(['launch', 'org.tizen.SMSourceAPP']);
+  expect((await page.evaluate(() => window.__calls)).slice(-2)).toEqual([['launch', 'org.tizen.SMSourceAPP'], ['hide']]);
 });
 
 test('the web demo offers sample apps to add', async ({ page }) => {

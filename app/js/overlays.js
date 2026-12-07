@@ -121,7 +121,8 @@ function launchId(id,label,then){
   catch(e){note('launch threw '+id,e);toast(`Couldn't open ${label}`)}
 }
 function openInput(key){
-  if(key==='all'){toast('Opening sources…');launchId('org.tizen.SMSourceAPP','sources');return}
+  // the Source menu opens over the current picture, so step aside for it too
+  if(key==='all'){toast('Opening sources…');launchId('org.tizen.SMSourceAPP','sources',hideSelf);return}
   const x=inputs().find(i=>i.key===key);if(!x)return;
   toast(`Switching to ${x.label}…`);
   if(!HAS_SOURCES)return;
