@@ -19,8 +19,16 @@ test('the .wgt holds exactly the app files, with config.xml at the root', () => 
 test('every local file the launcher loads is packaged', () => {
   const html = read('app/index.html');
   const refs = [...html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((m) => m[1]);
+  const css = [...html.matchAll(/url\(\.\/([^)"]+)\)/g)].map((m) => m[1]);
+  refs.push(...css);
   assert.ok(refs.length >= 2);
   for (const r of refs) assert.ok(FILES.includes(r), `${r} is loaded by index.html but not packaged`);
+});
+
+test('the two typefaces are bundled, not loaded from the internet', () => {
+  const html = read('app/index.html');
+  assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+  for (const f of ['fonts/literata.woff2', 'fonts/figtree.woff2', 'fonts/OFL.txt']) assert.ok(FILES.includes(f), `${f} is packaged`);
 });
 
 test('config.xml is a valid Tizen TV app definition', () => {

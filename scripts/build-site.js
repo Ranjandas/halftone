@@ -5,9 +5,7 @@ const root = path.join(__dirname, '..');
 const dist = path.join(root, 'dist');
 fs.rmSync(dist, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'site'), dist, { recursive: true });
-fs.mkdirSync(path.join(dist, 'demo'));
-for (const f of ['index.html', 'core.js', 'tailwind.css', 'icon.png']) {
-  fs.copyFileSync(path.join(root, 'app', f), path.join(dist, 'demo', f));
-}
+// the whole app folder (scripts, styles, fonts), minus the Tizen-only config.xml
+fs.cpSync(path.join(root, 'app'), path.join(dist, 'demo'), { recursive: true, filter: (src) => !src.endsWith('config.xml') });
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');
 console.log('Built site into dist/');

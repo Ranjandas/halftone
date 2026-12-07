@@ -1,6 +1,6 @@
 const { expect } = require('@playwright/test');
 
-/** Open a page with web fonts blocked (keeps tests fast and offline) and collect page errors. */
+/** Open a page with Google Fonts blocked (the site pages use them; the app bundles its own) and collect page errors. */
 async function open(page, url) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
