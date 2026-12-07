@@ -436,18 +436,52 @@ test('the Inputs row lists the TV\'s connected sources and switches to one', asy
   await page.addInitScript(() => {
     window.__calls = [];
     window.tizen = {
-      application: { getAppsInfo: (ok) => ok([]), launch: (id) => window.__calls.push(['launch', id]), getCurrentApplication: () => ({ appInfo: { id: 'x' } }) },
+      application: { getAppsInfo: (ok) => ok([{ id: 'org.tizen.tv-viewer', name: 'tv-viewer', show: false }]), launch: (id, ok) => { window.__calls.push(['launch', id]); if (ok) ok(); },
+        getCurrentApplication: () => ({ appInfo: { id: 'x' }, hide: () => window.__calls.push(['hide']) }) },
       systeminfo: { getPropertyValue: (p, ok) => ok({ connected: [{ type: 'TV', number: 1 }, { type: 'HDMI', number: 1, editName: null, signal: true }, { type: 'HDMI', number: 2, editName: 'Apple TV' }] }) },
       tvwindow: { setSource: (src, ok, err, win) => { window.__calls.push(['setSource', src.type + src.number, win]); ok(src); } },
     };
   });
   await openApp(page);
-  await expect(page.locator('[data-input]')).toHaveText(['HDMI 1', /HDMI 2\s*Apple TV/, 'All sources']);
+  await expect(page.locator('[data-input]')).toHaveText(['HDMI 1', /HDMI 2\s*Apple TV/]);
   await page.locator('[data-input="HDMI:2"]').dispatchEvent('click');
   await expect(page.locator('#toast')).toHaveText('Switching to HDMI 2…');
-  expect(await page.evaluate(() => window.__calls)).toEqual([['setSource', 'HDMI2', 'MAIN'], ['launch', 'org.tizen.tv-viewer']]);
-  await page.locator('[data-input="all"]').dispatchEvent('click');
-  expect((await page.evaluate(() => window.__calls)).pop()).toEqual(['launch', 'org.tizen.SMSourceAPP']);
+  expect(await page.evaluate(() => window.__calls)).toEqual([['setSource', 'HDMI2', 'MAIN'], ['launch', 'org.tizen.tv-viewer'], ['hide']]);
+  // Live TV switches back to the antenna before opening the viewer
+  await page.locator('[data-app="Live TV"]').first().dispatchEvent('click');
+  expect((await page.evaluate(() => window.__calls)).slice(-3)).toEqual([['setSource', 'TV1', 'MAIN'], ['launch', 'org.tizen.tv-viewer'], ['hide']]);
+});
+
+test('on a TV, Halftone comes back once an app it opened has closed', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__calls = []; window.__running = ['x'];
+    Object.defineProperty(document, 'visibilityState', { get: () => window.__vis || 'visible' });
+    window.tizen = {
+      application: {
+        getAppsInfo: (ok) => ok([{ id: 'abc.iview', name: 'ABC iview', show: true }]),
+        launch: (id, ok) => { window.__calls.push(['launch', id]); if (id === 'abc.iview') { window.__running.push(id); window.__vis = 'hidden'; } if (ok) ok(); },
+        getAppsContext: (ok) => ok(window.__running.map((appId, i) => ({ id: String(i), appId }))),
+        getCurrentApplication: () => ({ appInfo: { id: 'x' }, hide: () => {} }),
+      },
+    };
+  });
+  await openApp(page);
+  await page.evaluate(() => { st.added = [{ id: 'abc.iview', name: 'ABC iview' }]; openApp('ABC iview'); });
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__calls)).toEqual([['launch', 'abc.iview']]);
+  await page.evaluate(() => { window.__running = ['x']; });
+  await expect.poll(() => page.evaluate(() => window.__calls)).toEqual([['launch', 'abc.iview'], ['launch', 'x']]);
+  // with "When an app closes: Samsung's home", Halftone stays out of the way
+  await page.evaluate(() => { st.comeBack = false; window.__running = ['x']; window.__calls = []; openApp('ABC iview'); window.__running = ['x', 'abc.iview']; });
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => { window.__running = ['x']; });
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__calls)).toEqual([['launch', 'abc.iview']]);
+  await page.evaluate(() => { st.comeBack = true; });
+  // an app the TV keeps running all the time isn't followed
+  await page.evaluate(() => { window.__running = ['x', 'abc.iview']; window.__calls = []; openApp('ABC iview'); window.__running = ['x']; });
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => window.__calls)).toEqual([['launch', 'abc.iview']]);
 });
 
 test('the web demo offers sample apps to add', async ({ page }) => {

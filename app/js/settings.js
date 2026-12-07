@@ -41,6 +41,7 @@ function renderSettings(){
     +seg('First row','row',[['recent','Recent apps'],['pinned','Pinned apps'],['off','Hidden']])
     +(st.row==='pinned'?`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Pinned apps</span><button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="pins">${st.pinned.length?`${st.pinned.length} pinned · Change`:'Choose apps'}</button></div>`:'')
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Apps on the home screen</span><button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="addApp">Add an app</button></div>`
+    +seg('When an app closes','comeBack',[['true','Back to Halftone'],['false',"Samsung's home"]])
     +seg('Added app icons','icons',[['printed','Printed'],['letter','Letters'],['original','Original']])
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Hidden apps</span>${st.hidden.length?`<button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="unhide">Show ${st.hidden.length} hidden</button>`:'<span class="soft text-[23px]">None hidden</span>'}</div>`;
   $('preview').innerHTML=seg('Time of day','part',[['live','Live'],['dawn','Dawn'],['day','Day'],['golden','Golden'],['night','Night']],prev.part||'live','prev')

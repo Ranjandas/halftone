@@ -622,8 +622,17 @@ test('inputList turns the TV\'s sources into the Inputs row', () => {
   // VIDEOSOURCE from the S90H
   const vs = { connected: [{ type: 'TV', number: 1, signal: null }, { type: 'HDMI', number: 1, signal: null, editName: null }],
     disconnected: [{ type: 'HDMI', number: 2 }, { type: 'HDMI', number: 3 }] };
-  assert.deepEqual(HC.inputList(vs), [{ key: 'HDMI:1', label: 'HDMI 1', detail: '', source: { type: 'HDMI', number: 1 } }]);
+  const list = HC.inputList(vs);
+  assert.deepEqual(list.map(({ key, label, detail }) => ({ key, label, detail })), [{ key: 'HDMI:1', label: 'HDMI 1', detail: '' }]);
+  assert.equal(list[0].source, vs.connected[1], 'the TV\'s own source object, which setSource requires');
   const named = HC.inputList({ connected: [{ type: 'HDMI', number: 2, editName: 'Apple TV' }, { type: 'HDMI', number: 3, signal: false }] });
   assert.deepEqual(named.map((i) => [i.label, i.detail]), [['HDMI 2', 'Apple TV'], ['HDMI 3', 'No signal']]);
   assert.deepEqual(HC.inputList(null), []);
+});
+
+test('tunerSource finds the TV tuner so Live TV can switch back to it', () => {
+  const tv = { type: 'TV', number: 1 };
+  assert.equal(HC.tunerSource({ connected: [{ type: 'HDMI', number: 1 }, tv] }), tv);
+  assert.equal(HC.tunerSource({ connected: [{ type: 'HDMI', number: 1 }] }), null);
+  assert.equal(HC.tunerSource(null), null);
 });

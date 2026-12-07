@@ -74,7 +74,10 @@ function openApp(name){
   if(layer==='home')setTimeout(renderHomeKeepFocus,400);
   if(!id){toast(`Opening ${name}…`);return}
   toast(`Opening ${name}…`);
-  try{tizen.application.launch(id,null,()=>toast(`Couldn't open ${name}`))}catch(e){toast(`Couldn't open ${name}`)}
+  // the TV viewer shows whatever source was last on, so Live TV switches back to the tuner first
+  const tuner=id==='org.tizen.tv-viewer'&&HAS_SOURCES&&HC.tunerSource(sources);
+  if(tuner){watchSource(tuner,name);return}
+  openAsChild(id,name);
 }
 
 /** Re-render the home rows, keeping focus on the same app (the recent row reorders when an app opens). */
@@ -107,17 +110,59 @@ function addApp(i){
 
 // ---- inputs: switch the TV to a connected source ----
 // tvwindow.setSource changes the TV's main source; the TV's own viewer then shows it full screen,
-// with the remote going to the device (HDMI-CEC) as usual. "All sources" opens the TV's Source menu.
+// with the remote going to the device (HDMI-CEC) as usual.
 let sources=null;
 const HAS_SOURCES=typeof tizen!=='undefined'&&!!tizen.systeminfo&&!!tizen.tvwindow;
 try{tizen.systeminfo.getPropertyValue('VIDEOSOURCE',v=>{sources=v;renderHome()},()=>{sources=null})}catch(e){}
 const inputs=()=>HC.inputList(HAS_SOURCES?sources:SAMPLE_SOURCES);
-function launchId(id,label){try{tizen.application.launch(id,null,()=>toast(`Couldn't open ${label}`))}catch(e){toast(`Couldn't open ${label}`)}}
+/** Tell the diagnostics build (if any) what happened, since failure callbacks never reach window.onerror. */
+const note=(what,detail)=>{try{dispatchEvent(new CustomEvent('halftone:note',{detail:{what,detail:String(detail&&(detail.name?detail.name+': '+detail.message:detail)||'')}}))}catch(e){}};
+/** Send Halftone to the background, so the app or source it just opened is what's on screen. */
+const hideSelf=()=>{try{tizen.application.getCurrentApplication().hide()}catch(e){note('hide failed',e)}};
+function launchId(id,label,then){
+  try{tizen.application.launch(id,()=>{note('launched',id);then&&then()},e=>{note('launch failed '+id,e);toast(`Couldn't open ${label}`)})}
+  catch(e){note('launch threw '+id,e);toast(`Couldn't open ${label}`)}
+}
 function openInput(key){
-  if(key==='all'){toast('Opening sources…');launchId('org.tizen.SMSourceAPP','sources');return}
+  // the Source menu opens over the current picture, so step aside for it too
   const x=inputs().find(i=>i.key===key);if(!x)return;
   toast(`Switching to ${x.label}…`);
   if(!HAS_SOURCES)return;
-  try{tizen.tvwindow.setSource(x.source,()=>launchId('org.tizen.tv-viewer',x.label),()=>launchId('org.tizen.SMSourceAPP','sources'),'MAIN')}
-  catch(e){launchId('org.tizen.SMSourceAPP','sources')}
+  // the TV's viewer is always running underneath; set its source, open it, then step aside so it shows
+  watchSource(x.source,x.label);
 }
+/** Set the TV viewer's source, open the viewer, then step aside so it shows. */
+function watchSource(source,label){
+  const watch=()=>launchId('org.tizen.tv-viewer',label,hideSelf);
+  try{tizen.tvwindow.setSource(source,()=>{note('source set',label);watch()},e=>{note('setSource failed',e);watch()},'MAIN')}
+  catch(e){note('setSource threw',e);watch()}
+}
+
+// ---- coming back to Halftone when an app closes ----
+// Samsung sends Back/Exit in any app to its own home, and tells other apps nothing (a GROUP launch and
+// addAppStatusChangeListener were both tried on the S90H and ignored). Halftone keeps running while hidden,
+// so it checks every second whether the app it opened is still running, and comes back once it has closed.
+// Apps the TV keeps resident (YouTube, Netflix, Prime Video) never leave the list, so they can't be followed.
+let childApp=null,childPoll=null;
+function stopChildPoll(){clearInterval(childPoll);childPoll=null;childApp=null}
+function openAsChild(id,label){
+  if(!st.comeBack){launchId(id,label);return}
+  // an app that's already running before it opens is one the TV keeps resident: it never leaves the list, so don't follow it
+  try{tizen.application.getAppsContext(list=>{const resident=list.some(c=>c.appId===id);launchId(id,label,resident?null:()=>watchChild(id))},()=>launchId(id,label))}
+  catch(e){launchId(id,label)}
+}
+function watchChild(id){
+  stopChildPoll();childApp=id;let checks=0,seen=false,last='';
+  childPoll=setInterval(()=>{
+    if(++checks>4*3600){stopChildPoll();return}
+    try{tizen.application.getAppsContext(list=>{
+      if(childApp!==id)return;
+      // for the diagnostics build: report the running list whenever it changes (looking for a sign of leaving resident apps)
+      const ids=list.map(c=>c.appId+':'+c.id).join(' ');if(ids!==last){last=ids;note('contexts',ids)}
+      if(list.some(c=>c.appId===id)){seen=true;return}
+      if(seen&&document.visibilityState==='hidden'){stopChildPoll();note('returning',id);launchId(SELF_ID,'Halftone')}
+    },e=>{note('contexts failed',e);stopChildPoll()})}catch(e){note('contexts threw',e);stopChildPoll()}
+  },1000);
+}
+// back on screen some other way (Smart Hub, the apps row): stop following
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&childPoll)stopChildPoll()});

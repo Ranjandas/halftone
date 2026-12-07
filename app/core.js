@@ -386,6 +386,12 @@
     return out;
   }
 
+  /** The TV tuner among the connected sources (the TV's own object), so Live TV can switch back to it. */
+  function tunerSource(videoSource) {
+    const connected = (videoSource && Array.isArray(videoSource.connected)) ? videoSource.connected : [];
+    return connected.find(s => s && s.type === 'TV') || null;
+  }
+
   /** When an event starts, as a Date in the TV's time zone. */
   const eventStart = (e) => (e.utc ? new Date(Date.UTC(e.y, e.mo - 1, e.d, e.h, e.mi)) : new Date(e.y, e.mo - 1, e.d, e.h, e.mi));
 
@@ -646,7 +652,7 @@
   /**
    * The Inputs row from tizen.systeminfo VIDEOSOURCE: connected sources first, in the TV's order,
    * HDMI with its number and any name set on the TV. The tuner is left out (Live TV is an app tile).
-   * Returns [{ key, label, detail, source }], where source is what tvwindow.setSource takes.
+   * Returns [{ key, label, detail, source }], where source is the TV's own entry, as tvwindow.setSource needs.
    */
   function inputList(videoSource) {
     const connected = (videoSource && Array.isArray(videoSource.connected)) ? videoSource.connected : [];
@@ -656,7 +662,8 @@
       const n = Number.isFinite(s.number) ? s.number : 1;
       const base = s.type === 'HDMI' ? `HDMI ${n}` : s.type === 'AV' ? `AV ${n}` : s.type === 'COMP' ? `Component ${n}` : `${s.type} ${n}`;
       const name = typeof s.editName === 'string' && s.editName.trim() ? s.editName.trim().slice(0, 24) : '';
-      out.push({ key: `${s.type}:${n}`, label: base, detail: name && name !== base ? name : (s.signal === false ? 'No signal' : ''), source: { type: s.type, number: n } });
+      // tvwindow.setSource needs the TV's own source object, not a copy
+      out.push({ key: `${s.type}:${n}`, label: base, detail: name && name !== base ? name : (s.signal === false ? 'No signal' : ''), source: s });
     }
     return out;
   }
@@ -788,7 +795,7 @@
 
   return {
     BACKUP_KIND, BACKUP_FILE, exportSettings, importSettings,
-    normaliseName, findInstalledApp, KNOWN_APPS, inputList, ROW_MODES, MAX_RECENT, recordRecent, rowApps, agoText, appCatalog, shortAppName, cleanAdded, addableApps, appInitials, iconDarkness,
+    normaliseName, findInstalledApp, KNOWN_APPS, inputList, tunerSource, ROW_MODES, MAX_RECENT, recordRecent, rowApps, agoText, appCatalog, shortAppName, cleanAdded, addableApps, appInitials, iconDarkness,
     DAYPART, DAY_THEMES, sunTimes, dayPartBounds, dayPartAt, dayPartMiddle, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, MAX_PROFILES, DEFAULT_PROFILES, AVATARS, validPin, needsPin, cleanName, newProfileId, canRemoveProfile, canToggleKids, COLOURS, KEY_ACTIONS, DEFAULT_KEYS, keyChoices, keyMap, sessionStart,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,

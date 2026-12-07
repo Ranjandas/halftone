@@ -6,6 +6,7 @@
      key     how long each remote press took to reach the screen (keydown to the second frame after)
      error   uncaught errors
      visible when the launcher is hidden or shown (another app took the screen, or came back)
+     note    what the launcher did with the TV's APIs (launches, source changes and their failures)
      styles  computed styles of an element, when the server asks for them
      probe   what the TV's platform APIs offer: installed apps, supported keys, inputs, usage history
    It also polls the server once a second for commands, so the UI can be driven from the laptop:
@@ -46,6 +47,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => send('key', { key: e.key, code: e.keyCode, ms: Math.round(performance.now() - t0) })));
   }, true);
   document.addEventListener('visibilitychange', () => send('visible', { state: document.visibilityState }));
+  addEventListener('halftone:note', (e) => send('note', e.detail || {}));
   addEventListener('error', (e) => send('error', { message: e.message, src: e.filename, line: e.lineno }));
 
   const PROPS = ['transform', 'translate', 'filter', 'opacity', 'mask-image', '-webkit-mask-image', 'mix-blend-mode', 'will-change', 'animation-name', 'animation-duration', 'width', 'height'];
