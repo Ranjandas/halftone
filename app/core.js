@@ -162,6 +162,44 @@
     return lastTick && now - lastTick > gapMs ? now : start;
   }
 
+  // ---- profiles ----
+
+  const MAX_PROFILES = 6;
+  const DEFAULT_PROFILES = () => [
+    { id: 'you', name: 'You', ink: 0 }, { id: 'guest', name: 'Guest', ink: 1 }, { id: 'kids', name: 'Kids', ink: 2, kids: true },
+  ];
+  /** Pictures a profile can show instead of its initial. */
+  const AVATARS = ['letter', 'sun', 'star', 'music', 'film', 'globe', 'grid', 'cloud'];
+
+  const validPin = (pin) => /^\d{4}$/.test(String(pin || ''));
+
+  /** Leaving a Kids profile for one that isn't, or opening settings in Kids, needs the PIN when one is set. */
+  function needsPin(from, to, pin) {
+    return Boolean(validPin(pin) && from && from.kids && !(to && to.kids));
+  }
+
+  /** A profile name as typed: trimmed, single-spaced, at most 16 characters. '' when nothing is left. */
+  const cleanName = (name) => String(name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+
+  /** An id no other profile uses. */
+  function newProfileId(profiles) {
+    const ids = new Set(profiles.map((p) => p.id));
+    let n = profiles.length + 1;
+    while (ids.has('p' + n)) n++;
+    return 'p' + n;
+  }
+
+  /** There must always be a grown-up profile, so the Kids PIN can never lock everyone in. */
+  const grownUps = (profiles) => profiles.filter((p) => !p.kids).length;
+  function canRemoveProfile(profiles, id, current) {
+    const p = profiles.find((x) => x.id === id);
+    return Boolean(p) && id !== current && profiles.length > 1 && (p.kids || grownUps(profiles) > 1);
+  }
+  function canToggleKids(profiles, id) {
+    const p = profiles.find((x) => x.id === id);
+    return Boolean(p) && (p.kids || grownUps(profiles) > 1);
+  }
+
   /** The four colour buttons, in remote order. */
   const COLOURS = ['red', 'green', 'yellow', 'blue'];
   /** What a colour button can do. "app:<name>" opens that app tile. */
@@ -534,7 +572,7 @@
   return {
     normaliseName, findInstalledApp,
     DAYPART, DAY_THEMES, sunTimes, dayPartBounds, dayPartAt, dayPartMiddle, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
-    temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, COLOURS, KEY_ACTIONS, DEFAULT_KEYS, keyChoices, keyMap, sessionStart,
+    temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, MAX_PROFILES, DEFAULT_PROFILES, AVATARS, validPin, needsPin, cleanName, newProfileId, canRemoveProfile, canToggleKids, COLOURS, KEY_ACTIONS, DEFAULT_KEYS, keyChoices, keyMap, sessionStart,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,
     placeKey, parsePlaces, formatLocalTime, parseForecast, needsRefresh, weatherStatus,
     parseIcs, eventStart, calendarLine, calendarUrl,

@@ -12,7 +12,8 @@ function renderDayThemes(){
 }
 
 function renderSettings(){
-  $('setFor').textContent='for '+PROFILES.find(x=>x[0]===store.cur)[1];
+  $('setFor').textContent='for '+profile(store.cur).name;
+  renderProfiles();
   const dayBands=DAYPART.map(p=>THEMES[st.dayThemes[p[3]]]).map(t=>`<span style="flex:1;background:${t.paper}"><span style="display:block;margin:18px auto;width:34px;height:34px;border-radius:50%;background:${t.c[0]}"></span></span>`).join('');
   renderDayThemes();
   $('themes').innerHTML=`<button class="f rounded-[22px] p-3 flex flex-col gap-3 text-left ${st.theme==='auto'?'glass':''}" style="color:var(--ink)" data-theme="auto" aria-pressed="${st.theme==='auto'}"><div class="sw flex">${dayBands}</div><div class="px-2 text-[24px]">Follows the day</div></button>`
@@ -23,7 +24,7 @@ function renderSettings(){
     return `<button class="f rounded-[18px] p-2.5 flex flex-col gap-2 text-left ${st.pattern===k?'glass':''}" style="color:var(--ink)" data-pat="${k}" aria-pressed="${st.pattern===k}"><div class="pv"><i style="--pm:${m.replace(/"/g,'&quot;')};--rot:${r}deg"></i></div><span class="px-1 text-[22px]">${p.name}</span></button>`}).join('');
   $('keyset').innerHTML=KEYS.map(([c,label,ink])=>`<button class="f glass rounded-[22px] px-6 py-3 flex items-center gap-4 text-[24px]" style="color:var(--ink);--hi:${ink}" data-key="${c}"><i class="key" style="background:${ink}"></i><span class="soft">${label}</span><span class="font-medium ml-auto">${esc(keyLabel(st.keys[c]))}</span></button>`).join('');
   $('toggles').innerHTML=SECS.map(([k,n],j)=>`<button class="f glass rounded-[22px] px-6 py-3 flex justify-between items-center text-[24px] ${st.show[k]?'on':''}" style="color:var(--ink);--hi:var(--c${j%5+1})" data-tog="${k}" role="switch" aria-checked="${st.show[k]}"><span>${n}</span><span class="tg"></span></button>`).join('');
-  const seg=(label,key,opts,cur=st[key],kind='pref')=>`<div class="flex items-center justify-between gap-6 text-[26px]"><span>${label}</span><div class="glass rounded-full p-1.5 flex">${opts.map(([v,l])=>`<button class="f seg rounded-full px-5 py-3 text-[23px]" style="color:inherit" data-${kind}="${key}" data-val="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div></div>`;
+  const seg=(label,key,opts,cur=st[key],kind='pref')=>`<div class="flex items-center justify-between gap-6 text-[26px]"><span>${label}</span><div class="glass rounded-full p-1.5 flex">${opts.map(([v,l])=>`<button class="f seg rounded-full px-5 py-3 text-[23px] whitespace-nowrap" style="color:inherit" data-${kind}="${key}" data-val="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div></div>`;
   $('prefs').innerHTML=seg('Wallpaper motion','motion',[['still','Still'],['calm','Flowing'],['eink','E-ink steps']])
     +seg('Pattern size','psize',[['fine','Fine'],['coarse','Coarse']])
     +seg('Clock','h24',[['false','12-hour'],['true','24-hour']])

@@ -426,3 +426,32 @@ test('colour button choices and saved maps', () => {
   assert.deepEqual(HC.keyMap({ red: 'app:Netflix', green: 'app:Gone', yellow: 'none', blue: 'bogus' }, ['Netflix']),
     { red: 'app:Netflix', green: 'pattern', yellow: 'none', blue: 'profiles' });
 });
+
+test.describe('profiles', () => {
+  const list = () => HC.DEFAULT_PROFILES();
+  test('the PIN is needed only to leave Kids for a grown-up profile', () => {
+    const [you, , kids] = list();
+    assert.equal(HC.needsPin(kids, you, '1234'), true);
+    assert.equal(HC.needsPin(kids, null, '1234'), true);           // opening settings
+    assert.equal(HC.needsPin(kids, { kids: true }, '1234'), false);
+    assert.equal(HC.needsPin(you, kids, '1234'), false);
+    assert.equal(HC.needsPin(kids, you, undefined), false);
+    assert.equal(HC.needsPin(kids, you, '12a4'), false);
+  });
+  test('names are tidied and ids are unique', () => {
+    assert.equal(HC.cleanName('  Big   Sam  '), 'Big Sam');
+    assert.equal(HC.cleanName('A very long name indeed'), 'A very long name');
+    assert.equal(HC.cleanName('   '), '');
+    assert.equal(HC.newProfileId([{ id: 'p4' }, { id: 'a' }, { id: 'b' }]), 'p5');
+  });
+  test('there is always a grown-up profile, and the one in use stays', () => {
+    const l = list();
+    assert.equal(HC.canRemoveProfile(l, 'you', 'you'), false);
+    assert.equal(HC.canRemoveProfile(l, 'guest', 'you'), true);
+    const two = l.filter((p) => p.id !== 'guest');
+    assert.equal(HC.canRemoveProfile(two, 'you', 'kids'), false);   // last grown-up
+    assert.equal(HC.canToggleKids(two, 'you'), false);
+    assert.equal(HC.canToggleKids(two, 'kids'), true);
+    assert.equal(HC.canToggleKids(l, 'guest'), true);
+  });
+});

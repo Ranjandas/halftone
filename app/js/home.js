@@ -10,9 +10,9 @@ const POSTER=[
   '<i style="width:110px;height:110px;border-radius:50%;background:var(--b);left:40px;top:24px"></i><i style="width:110px;height:110px;border-radius:50%;background:var(--k);left:130px;top:70px"></i><i style="width:110px;height:110px;border-radius:50%;background:var(--b);left:220px;top:24px"></i>'];
 function renderHome(){
   $('keyHints').innerHTML=KEYS.filter(([c])=>st.keys[c]!=='none').map(([c,,ink,n])=>`<span><i class="key" style="background:${ink}"></i>${n} ${esc(keyLabel(st.keys[c]))}</span>`).join('');
-  const p=PROFILES.find(x=>x[0]===store.cur);
-  $('profChip').style.setProperty('--hi',`var(--c${p[2]+1})`);
-  $('profChip').innerHTML=`<span class="av" style="width:52px;height:52px;font-size:28px;--hi:var(--c${p[2]+1})">${p[1][0]}</span><span>${p[1]}</span>`;
+  const p=profile(store.cur);
+  $('profChip').style.setProperty('--hi',`var(--c${p.ink+1})`);
+  $('profChip').innerHTML=avatar(p,52)+`<span>${esc(p.name)}</span>`;
   $('cont').innerHTML=SHOWS.map(([n,e,pr,v],k)=>`<button class="f glass tint rounded-[20px] p-3 w-[340px] flex flex-col gap-2.5 text-left" style="color:var(--ink);${hue(k+1)}" data-app="${n}">
     <div class="poster w-full" style="--a:var(--c${k%5+1});--b:var(--c${(k+2)%5+1});--k:var(--c${(k+3)%5+1})">${POSTER[v]}<span class="t">${n}</span></div>
     <div class="flex justify-between px-1 text-[22px]"><span class="soft">${e}</span><span class="soft tnum">${Math.round(pr*100)}%</span></div>
