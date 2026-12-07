@@ -25,11 +25,11 @@ async function refreshWeather(force){
     const data=HC.parseForecast(await getJSON(HC.forecastUrl(p)));
     if(!data)throw new Error('Unexpected forecast');
     if(HC.placeKey(p)!==HC.placeKey(place()))return;   // the location changed while this was loading
-    const before=wx().i;
+    const look=w=>HC.resolvePattern(st.pattern,w.i,0,w.isDay).join(),had=wxCache!==null,before=look(wx());
     wxCache={key:HC.placeKey(p),at:Date.now(),data};wxFailed=false;
     try{localStorage.setItem(WX_CACHE,JSON.stringify(wxCache))}catch(e){}
-    if(st.pattern==='weather'&&before!==data.i)flash();
-    apply();
+    if(!had||before===look(data))apply();   // first reading, or nothing on the wallpaper changes
+    else{weather();weatherFade()}
   }catch(e){wxFailed=true;weather()}
   finally{wxBusy=false}
 }

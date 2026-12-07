@@ -2,6 +2,20 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const HC = require('../../app/core.js');
 
+test('the Weather pattern follows live conditions, with night variants', () => {
+  const look = (icon, isDay) => HC.resolvePattern('weather', icon, 0, isDay);
+  assert.deepEqual(look('sun', true), ['dots', 15, null]);        // sun: halftone
+  assert.deepEqual(look('pc', true), ['hatch', 45, null]);        // partly cloudy: crosshatch
+  assert.deepEqual(look('fog', true), ['stipple', 0, null]);      // fog: stipple
+  assert.deepEqual(look('rain', true), ['lines', 72, 'rain']);    // rain: slanted falling lines
+  assert.deepEqual(look('storm', true), ['lines', 60, 'storm']);
+  assert.deepEqual(look('snow', true), ['dither', 0, 'snow']);
+  assert.deepEqual(look('sun', false), ['ripple', 0, null]);      // clear night: soft rings
+  assert.deepEqual(look('pc', false), ['hatch', 0, null]);
+  assert.deepEqual(look('rain', false), ['lines', 72, 'rain']);
+  assert.deepEqual(HC.resolvePattern('dots', 'rain', 15, false), ['dots', 15, null]);
+});
+
 test('dayPart maps hours to the right part of the day', () => {
   assert.equal(HC.dayPart(0)[2], 'Night');
   assert.equal(HC.dayPart(4)[2], 'Night');
@@ -23,10 +37,10 @@ test('resolveTheme keeps a chosen theme and follows the day for auto', () => {
 });
 
 test('resolvePattern maps weather to a pattern and passes others through', () => {
-  assert.deepEqual(HC.resolvePattern('hatch', 'rain', 45), ['hatch', 45]);
-  assert.deepEqual(HC.resolvePattern('weather', 'rain', 0), ['lines', 72]);
-  assert.deepEqual(HC.resolvePattern('weather', 'cloud', 0), ['stipple', 0]);
-  assert.deepEqual(HC.resolvePattern('weather', 'unknown', 0), ['dots', 15]);
+  assert.deepEqual(HC.resolvePattern('hatch', 'rain', 45), ['hatch', 45, null]);
+  assert.deepEqual(HC.resolvePattern('weather', 'rain', 0), ['lines', 72, 'rain']);
+  assert.deepEqual(HC.resolvePattern('weather', 'cloud', 0), ['stipple', 0, null]);
+  assert.deepEqual(HC.resolvePattern('weather', 'unknown', 0), ['dots', 15, null]);
 });
 
 test('greeting changes through the day', () => {

@@ -366,3 +366,40 @@ test.describe('live weather', () => {
     expect(forecastRequests(page)[0]).toContain('latitude=51.51');
   });
 });
+
+test.describe('weather wallpaper', () => {
+  const seedWeatherPattern = (page, cache) => page.addInitScript((c) => {
+    localStorage.setItem('halftone.settings', JSON.stringify({ v: 6, cur: 'you', ask: false, data: { you: { pattern: 'weather' } } }));
+    if (c) localStorage.setItem('halftone.weather', JSON.stringify({ ...c, at: Date.now() - 40 * 60e3 }));
+  }, cache);
+  const look = (page) => page.locator('#wp').getAttribute('data-look');
+
+  test('rain prints falling slanted lines', async ({ page }) => {
+    await seedWeatherPattern(page);
+    await openApp(page, { weather: { code: 63 } });
+    await expect.poll(() => look(page)).toBe('lines rain');
+    expect(await page.evaluate(() => document.getElementById('inks').style.animation)).toContain('rain');
+  });
+
+  test('a clear night prints soft rings', async ({ page }) => {
+    await seedWeatherPattern(page);
+    await openApp(page, { weather: { code: 0, isDay: 0 } });
+    await expect.poll(() => look(page)).toBe('ripple');
+  });
+
+  test('when the weather turns, the inks fade out and back in to the new pattern', async ({ page }) => {
+    const d = new Date().toISOString().slice(0, 10);
+    await seedWeatherPattern(page, { key: '-37.81,144.96', data: { t: 25, c: 'Clear', i: 'sun', isDay: true, hi: 27, lo: 15, h: 40, w: 9, d: [], days: [d], sunrise: [], sunset: [] } });
+    await page.addInitScript(() => {
+      window.__opacity = [];
+      document.addEventListener('DOMContentLoaded', () => {
+        const inks = document.getElementById('inks');
+        new MutationObserver(() => window.__opacity.push(inks.style.opacity)).observe(inks, { attributes: true, attributeFilter: ['style'] });
+      });
+    });
+    await openApp(page, { weather: { code: 45 } });
+    await expect.poll(() => look(page)).toBe('stipple');
+    expect(await page.evaluate(() => window.__opacity)).toContain('0');
+    await expect.poll(() => page.evaluate(() => document.getElementById('inks').style.opacity)).toBe('');
+  });
+});
