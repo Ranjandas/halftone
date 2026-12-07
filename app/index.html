@@ -30,6 +30,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 @keyframes f4{0%{transform:translate(1000px,700px) scale(1.2) rotate(0)}100%{transform:translate(200px,-200px) scale(.8) rotate(90deg)}}
 @keyframes f5{0%{transform:translate(600px,100px) scale(.6)}100%{transform:translate(1100px,350px) scale(1.1)}}
 .still .b{animation-play-state:paused}
+/* On the TV, a 70px blur on five moving 1000px blobs costs ~6 fps (measured on an S90H); the blobs are already
+   soft radial gradients under the halftone screen, so drop the blur there and let the gradient fade further. */
+.tv .b{filter:none;--fade:74%}
 /* halftone screen: paper-coloured sheet with round holes; the inks show through as dots */
 #fibre{position:absolute;inset:0;opacity:var(--fo,.5);mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .44 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 #wash{position:absolute;inset:0;background:radial-gradient(ellipse 900px 640px at 18% 26%,var(--paper) 0%,transparent 70%),linear-gradient(0deg,var(--paper) 0%,transparent 30%);opacity:.8}
@@ -81,7 +84,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 </head>
 <body>
 <div id="stage">
-  <div id="wp"><div id="inks"><div class="b" style="--an:f1;--d:34s;background:radial-gradient(circle,var(--c1),transparent 65%)"></div><div class="b" style="--an:f2;--d:41s;background:radial-gradient(circle,var(--c2),transparent 65%)"></div><div class="b" style="--an:f3;--d:47s;background:radial-gradient(circle,var(--c3),transparent 65%)"></div><div class="b" style="--an:f4;--d:53s;background:radial-gradient(circle,var(--c4),transparent 65%)"></div><div class="b" style="--an:f5;--d:29s;background:radial-gradient(circle,var(--c5),transparent 65%)"></div></div><div id="wash"></div><div id="fibre"></div></div>
+  <div id="wp"><div id="inks"><div class="b" style="--an:f1;--d:34s;background:radial-gradient(circle,var(--c1),transparent var(--fade,65%))"></div><div class="b" style="--an:f2;--d:41s;background:radial-gradient(circle,var(--c2),transparent var(--fade,65%))"></div><div class="b" style="--an:f3;--d:47s;background:radial-gradient(circle,var(--c3),transparent var(--fade,65%))"></div><div class="b" style="--an:f4;--d:53s;background:radial-gradient(circle,var(--c4),transparent var(--fade,65%))"></div><div class="b" style="--an:f5;--d:29s;background:radial-gradient(circle,var(--c5),transparent var(--fade,65%))"></div></div><div id="wash"></div><div id="fibre"></div></div>
 
   <!-- HOME (scrolls with focus, like a TV launcher) -->
   <main id="home" data-scroll data-base="0">
@@ -231,7 +234,10 @@ const PATTERNS={
 PATTERNS.weather={name:'Weather',r:0,m:()=>''};
 
 // ---- profiles + settings, saved per profile ----
-const DEF=()=>({theme:'auto',motion:'calm',pattern:'dots',psize:'fine',h24:false,unit:'C',city:'Melbourne',ambient:'5',wind:true,order:APPS.map(a=>a[0]),hidden:[],show:Object.fromEntries(SECS.map(s=>[s[0],true]))});
+// Smooth motion is too heavy for TV GPUs; e-ink steps keep the wallpaper alive at 60 fps there.
+const ON_TV=/SMART-TV|Tizen/i.test(navigator.userAgent)||typeof tizen!=='undefined';
+if(ON_TV)document.documentElement.classList.add('tv');
+const DEF=()=>({theme:'auto',motion:ON_TV?'eink':'calm',pattern:'dots',psize:'fine',h24:false,unit:'C',city:'Melbourne',ambient:'5',wind:true,order:APPS.map(a=>a[0]),hidden:[],show:Object.fromEntries(SECS.map(s=>[s[0],true]))});
 const KIDS=()=>({...DEF(),theme:'riso',pattern:'ripple',hidden:['Browser','Plex','Live TV'],show:{...DEF().show,weather:false,inputs:false,edition:false}});
 let store={cur:'you',ask:false,data:{}};
 try{const v=JSON.parse(localStorage.getItem('tvl.v4')||'null');if(v)store={...store,...v};else{const o=JSON.parse(localStorage.getItem('tvl.settings')||'null');if(o)store.data.you=o}}catch(e){}
@@ -241,7 +247,9 @@ let st=load(store.cur);
 const save=()=>{store.data[store.cur]=st;try{localStorage.setItem('tvl.v4',JSON.stringify(store))}catch(e){}};
 const prev={hour:null,late:false};   // preview overrides, never saved
 
-const fit=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`scale(${k}) translate(-50%,-50%)`;stage.dataset.k=k};
+// clientWidth/Height, not innerWidth/Height: on the TV the layout viewport grows to fit overflowing content
+// (innerWidth read 2400 on an S90H), which scaled the stage 1.5x past the screen edges.
+const fit=()=>{const de=document.documentElement,k=Math.min((de.clientWidth||innerWidth)/1920,(de.clientHeight||innerHeight)/1080);stage.style.transform=`scale(${k}) translate(-50%,-50%)`;stage.dataset.k=k};
 addEventListener('resize',fit);fit();
 
 const now=()=>{const d=new Date();if(prev.hour!==null)d.setHours(prev.hour,d.getMinutes());return d};
