@@ -617,3 +617,13 @@ test.describe('the first row', () => {
     assert.equal(HC.mergeSettings(d, { row: 'pinned' }, known).row, 'pinned');
   });
 });
+
+test('inputList turns the TV\'s sources into the Inputs row', () => {
+  // VIDEOSOURCE from the S90H
+  const vs = { connected: [{ type: 'TV', number: 1, signal: null }, { type: 'HDMI', number: 1, signal: null, editName: null }],
+    disconnected: [{ type: 'HDMI', number: 2 }, { type: 'HDMI', number: 3 }] };
+  assert.deepEqual(HC.inputList(vs), [{ key: 'HDMI:1', label: 'HDMI 1', detail: '', source: { type: 'HDMI', number: 1 } }]);
+  const named = HC.inputList({ connected: [{ type: 'HDMI', number: 2, editName: 'Apple TV' }, { type: 'HDMI', number: 3, signal: false }] });
+  assert.deepEqual(named.map((i) => [i.label, i.detail]), [['HDMI 2', 'Apple TV'], ['HDMI 3', 'No signal']]);
+  assert.deepEqual(HC.inputList(null), []);
+});

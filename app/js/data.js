@@ -15,7 +15,8 @@ const SAMPLE_INSTALLED=[['org.tizen.tv-viewer','tv-viewer',0],['com.samsung.tv.c
   ['MCmYXNxgcu.DisneyPlus','Disney+'],['rJeHak5zRg.Spotify','Spotify - Music and Podcasts'],['org.tizen.next-browser','Browser'],['com.samsung.tv.aria-video','Apple TV'],
   ['73iTZRTc34.Stan','Stan'],['mWK87Xghap.ABCiview','ABC iview'],['OyE7OuxlUi.SBSOnDemand','SBS On Demand'],['3KA0pm7a7V.TubiTV','Tubi - Free Movies ＆ TV'],
   ['org.tizen.art-app','ArtApp'],['com.samsung.tv.gaminghub','GamingHub']].map(([id,name,show=1])=>({id,name,show:!!show,iconPath:''}));
-const INPUTS=[['HDMI 1','Game console'],['HDMI 2','Apple TV'],['HDMI 3','PC'],['USB','Media']];
+/** Sample sources for the web demo (on the TV, the row comes from its connected inputs). */
+const SAMPLE_SOURCES={connected:[{type:'TV',number:1},{type:'HDMI',number:1,editName:'Game console'},{type:'HDMI',number:2,editName:'Apple TV'},{type:'HDMI',number:3,editName:'PC'}]};
 const S='fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
 const IC={
   tv:`<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>`,
