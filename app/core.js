@@ -11,7 +11,10 @@
   const DAYPART = [[5, 'riso', 'Dawn'], [9, 'seaglass', 'Day'], [16, 'kraft', 'Golden hour'], [19, 'nightpaper', 'Night']];
 
   /** Weather icon -> [wallpaper pattern, rotation in degrees] for the "Weather" pattern. */
-  const WEATHER_PATTERN = { sun: ['dots', 15], pc: ['hatch', 45], cloud: ['stipple', 0], rain: ['lines', 72] };
+  const WEATHER_PATTERN = {
+    sun: ['dots', 15], pc: ['hatch', 45], cloud: ['stipple', 0], rain: ['lines', 72],
+    fog: ['stipple', 0], snow: ['dither', 0], storm: ['lines', 72],
+  };
 
   /** Which part of the day an hour (0-23) falls in. Hours before 5 am count as night. */
   function dayPart(hour) {
@@ -109,9 +112,111 @@
     return s;
   }
 
+  // ---- live weather (Open-Meteo, see docs/weather.md) ----
+
+  /** WMO weather codes -> [icon, label]. Icons: sun, pc (partly cloudy), cloud, fog, rain, snow, storm. */
+  const WMO = {
+    0: ['sun', 'Clear'], 1: ['sun', 'Mainly clear'], 2: ['pc', 'Partly cloudy'], 3: ['cloud', 'Overcast'],
+    45: ['fog', 'Fog'], 48: ['fog', 'Fog'],
+    51: ['rain', 'Light drizzle'], 53: ['rain', 'Drizzle'], 55: ['rain', 'Heavy drizzle'], 56: ['rain', 'Freezing drizzle'], 57: ['rain', 'Freezing drizzle'],
+    61: ['rain', 'Light rain'], 63: ['rain', 'Rain'], 65: ['rain', 'Heavy rain'], 66: ['rain', 'Freezing rain'], 67: ['rain', 'Freezing rain'],
+    71: ['snow', 'Light snow'], 73: ['snow', 'Snow'], 75: ['snow', 'Heavy snow'], 77: ['snow', 'Snow grains'],
+    80: ['rain', 'Showers'], 81: ['rain', 'Showers'], 82: ['rain', 'Heavy showers'], 85: ['snow', 'Snow showers'], 86: ['snow', 'Snow showers'],
+    95: ['storm', 'Thunderstorm'], 96: ['storm', 'Thunderstorm'], 97: ['storm', 'Thunderstorm'], 99: ['storm', 'Thunderstorm'],
+  };
+  const describeWeather = (code) => WMO[code] || ['cloud', 'Cloudy'];
+
+  /** How often to fetch a new forecast, and when a cached one is too old to call current. */
+  const WEATHER_REFRESH_MS = 30 * 60 * 1000;
+  const WEATHER_STALE_MS = 3 * 60 * 60 * 1000;
+
+  const DEFAULT_PLACE = { name: 'Melbourne', lat: -37.81, lon: 144.96 };
+  /** The sample cities of v0.2 and earlier, for migrating the old "Weather city" setting. */
+  const SAMPLE_PLACES = {
+    Melbourne: DEFAULT_PLACE,
+    London: { name: 'London', lat: 51.51, lon: -0.13 },
+    Bengaluru: { name: 'Bengaluru', lat: 12.97, lon: 77.59 },
+    'San Francisco': { name: 'San Francisco', lat: 37.77, lon: -122.42 },
+  };
+
+  function forecastUrl(place) {
+    const q = [
+      `latitude=${(+place.lat).toFixed(2)}`, `longitude=${(+place.lon).toFixed(2)}`,
+      'current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day',
+      'daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset',
+      'timezone=auto', 'forecast_days=6',
+    ];
+    return 'https://api.open-meteo.com/v1/forecast?' + q.join('&');
+  }
+
+  function placeSearchUrl(name) {
+    return `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(String(name).trim())}&count=5&language=en&format=json`;
+  }
+
+  /** A cache key for a place, so a cached forecast is only reused for the same spot. */
+  const placeKey = (place) => `${(+place.lat).toFixed(2)},${(+place.lon).toFixed(2)}`;
+
+  /** Place search results -> [{ name, detail, lat, lon }]. */
+  function parsePlaces(json) {
+    const list = json && Array.isArray(json.results) ? json.results : [];
+    return list
+      .filter((r) => r && typeof r.latitude === 'number' && typeof r.longitude === 'number' && r.name)
+      .map((r) => ({ name: r.name, detail: [r.admin1, r.country].filter(Boolean).join(', '), lat: r.latitude, lon: r.longitude }));
+  }
+
+  /** "HH:MM" from an Open-Meteo local time such as "2026-12-07T20:41". */
+  const timeOf = (iso) => { const m = /T(\d{2}):(\d{2})/.exec(iso || ''); return m ? { h: +m[1], m: +m[2] } : null; };
+
+  /** Clock text for an Open-Meteo local time, in the 12- or 24-hour style. */
+  function formatLocalTime(iso, h24) {
+    const t = timeOf(iso);
+    if (!t) return '';
+    if (h24) return `${pad(t.h)}:${pad(t.m)}`;
+    return `${t.h % 12 || 12}:${pad(t.m)} ${t.h < 12 ? 'am' : 'pm'}`;
+  }
+
+  /**
+   * An Open-Meteo forecast -> what the weather card shows:
+   * { t, c, i, isDay, hi, lo, h, w, d: [[icon, hi, lo, date] x5], sunrise: [iso], sunset: [iso], days: [date] }.
+   * Returns null when the response is missing the parts the card needs.
+   */
+  function parseForecast(json) {
+    const c = json && json.current;
+    const d = json && json.daily;
+    if (!c || !d || !Array.isArray(d.time) || typeof c.temperature_2m !== 'number') return null;
+    const [i, label] = describeWeather(c.weather_code);
+    const round = (x) => Math.round(x);
+    const days = d.time.slice(1, 6).map((date, k) => [describeWeather(d.weather_code[k + 1])[0], round(d.temperature_2m_max[k + 1]), round(d.temperature_2m_min[k + 1]), date]);
+    return {
+      t: round(c.temperature_2m), c: label, i, isDay: c.is_day !== 0,
+      hi: round(d.temperature_2m_max[0]), lo: round(d.temperature_2m_min[0]),
+      h: round(c.relative_humidity_2m), w: round(c.wind_speed_10m),
+      d: days, days: d.time.slice(), sunrise: (d.sunrise || []).slice(), sunset: (d.sunset || []).slice(),
+    };
+  }
+
+  /** True when there is no forecast for this place yet, or the cached one is due a refresh. */
+  function needsRefresh(cache, place, nowMs, interval = WEATHER_REFRESH_MS) {
+    return !cache || cache.key !== placeKey(place) || !(nowMs - cache.at < interval);
+  }
+
+  /**
+   * The weather card's status line: { state, text }.
+   * state is 'loading' (nothing yet), 'live', 'offline' (showing the last good reading after a failure),
+   * 'old' (the last reading is hours old) or 'none' (no reading and the last fetch failed).
+   */
+  function weatherStatus({ cache, failed, nowMs, h24 }) {
+    const at = cache && cache.at ? clockParts(new Date(cache.at), h24) : null;
+    const when = at ? `${at.hours}:${at.minutes}${at.suffix ? ' ' + at.suffix.toLowerCase() : ''}` : '';
+    if (!cache) return failed ? { state: 'none', text: 'Weather unavailable' } : { state: 'loading', text: 'Getting the weather…' };
+    if (nowMs - cache.at > WEATHER_STALE_MS) return { state: 'old', text: `Last updated ${when}` };
+    if (failed) return { state: 'offline', text: `Offline · updated ${when}` };
+    return { state: 'live', text: `Updated ${when}` };
+  }
+
   /** Where settings live, and the shape they are saved in. Bump the version and add a step to MIGRATIONS to change it. */
   const STORAGE_KEY = 'halftone.settings';
-  const SETTINGS_VERSION = 5;
+  const SETTINGS_VERSION = 6;
   const LEGACY_KEYS = ['tvl.v4', 'tvl.settings'];
 
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -142,6 +247,16 @@
       ...store,
       data: Object.fromEntries(Object.entries(store.data || {}).map(([id, s]) => [id, settingsDiff(defaultsFor(id), s)])),
     }),
+    // the sample "Weather city" per profile becomes one real place for the whole TV, taken from the current profile
+    6: (store) => {
+      const data = Object.fromEntries(Object.entries(store.data || {}).map(([id, s]) => {
+        const { city, ...rest } = s || {};
+        return [id, rest];
+      }));
+      const city = ((store.data || {})[store.cur || 'you'] || {}).city || ((store.data || {}).you || {}).city;
+      const place = SAMPLE_PLACES[city];
+      return place && place !== DEFAULT_PLACE ? { ...store, data, place } : { ...store, data };
+    },
   };
 
   /**
@@ -268,6 +383,8 @@
     normaliseName, findInstalledApp,
     DAYPART, WEATHER_PATTERN, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings,
+    WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,
+    placeKey, parsePlaces, formatLocalTime, parseForecast, needsRefresh, weatherStatus,
     STORAGE_KEY, SETTINGS_VERSION, LEGACY_KEYS, settingsDiff, loadStore,
     moveTile, pickNext, scrollOffset, ambientNudge, remoteAction,
   };

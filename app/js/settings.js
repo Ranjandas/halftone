@@ -17,7 +17,7 @@ function renderSettings(){
     +seg('Pattern size','psize',[['fine','Fine'],['coarse','Coarse']])
     +seg('Clock','h24',[['false','12-hour'],['true','24-hour']])
     +seg('Temperature','unit',[['C','°C'],['F','°F']])
-    +seg('Weather city','city',Object.keys(CITIES).map(c=>[c,c==='San Francisco'?'SF':c]))
+    +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Weather location</span><button class="f glass rounded-full px-6 py-3 text-[23px] flex items-center gap-3" style="color:var(--ink)" data-act="place"><span class="ico">${svg('pin',28)}</span>${esc(place().name)} · Change</button></div>`
     +seg('Ambient mode after','ambient',[['off','Never'],['1','1 min'],['5','5 min'],['15','15 min']])
     +seg('Gentle wind-down','wind',[['true','On'],['false','Off']])
     +seg("Ask who's watching at start",'ask',[['true','Yes'],['false','No']],store.ask)

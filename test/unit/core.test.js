@@ -218,3 +218,81 @@ test.describe('saved settings', () => {
     assert.equal(HC.loadStore({ [HC.STORAGE_KEY]: '{oops' }, defaultsFor).store.cur, 'you');
   });
 });
+
+test.describe('live weather', () => {
+  const sample = {
+    current: { temperature_2m: 21.6, relative_humidity_2m: 57.4, weather_code: 61, wind_speed_10m: 13.5, is_day: 0 },
+    daily: {
+      time: ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'],
+      weather_code: [61, 0, 2, 45, 71, 95], temperature_2m_max: [24.6, 27, 24, 18, 20, 26], temperature_2m_min: [13.5, 15, 14, 12, 13, 16],
+      sunrise: ['2026-12-07T05:55'], sunset: ['2026-12-07T20:41'],
+    },
+  };
+
+  test('parseForecast turns an Open-Meteo response into the card', () => {
+    const w = HC.parseForecast(sample);
+    assert.equal(w.t, 22); assert.equal(w.c, 'Light rain'); assert.equal(w.i, 'rain'); assert.equal(w.isDay, false);
+    assert.equal(w.hi, 25); assert.equal(w.lo, 14); assert.equal(w.h, 57); assert.equal(w.w, 14);
+    assert.deepEqual(w.d.map((x) => x[0]), ['sun', 'pc', 'fog', 'snow', 'storm']);
+    assert.deepEqual(w.d[0], ['sun', 27, 15, '2026-12-08']);
+    assert.equal(w.sunset[0], '2026-12-07T20:41');
+  });
+
+  test('parseForecast rejects a response without the needed parts', () => {
+    assert.equal(HC.parseForecast(null), null);
+    assert.equal(HC.parseForecast({ current: {} }), null);
+    assert.equal(HC.parseForecast({ current: { temperature_2m: 3 } }), null);
+  });
+
+  test('unknown weather codes fall back to cloudy', () => {
+    assert.deepEqual(HC.describeWeather(42), ['cloud', 'Cloudy']);
+    for (const [icon] of Object.values(HC.WMO)) assert.ok(HC.WEATHER_PATTERN[icon], `${icon} has a wallpaper pattern`);
+  });
+
+  test('forecast and place search URLs', () => {
+    const u = HC.forecastUrl({ lat: -37.8136, lon: 144.9631 });
+    assert.match(u, /^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=-37\.81&longitude=144\.96&/);
+    assert.match(u, /daily=[^&]*sunset/); assert.match(u, /timezone=auto/);
+    assert.equal(HC.placeSearchUrl(' São Paulo '), 'https://geocoding-api.open-meteo.com/v1/search?name=S%C3%A3o%20Paulo&count=5&language=en&format=json');
+  });
+
+  test('parsePlaces keeps usable results with a readable region', () => {
+    const r = HC.parsePlaces({ results: [{ name: 'Hobart', latitude: -42.88, longitude: 147.33, admin1: 'Tasmania', country: 'Australia' }, { name: 'Broken' }] });
+    assert.deepEqual(r, [{ name: 'Hobart', detail: 'Tasmania, Australia', lat: -42.88, lon: 147.33 }]);
+    assert.deepEqual(HC.parsePlaces({}), []);
+  });
+
+  test("formatLocalTime reads the place's own clock time", () => {
+    assert.equal(HC.formatLocalTime('2026-12-07T20:41', false), '8:41 pm');
+    assert.equal(HC.formatLocalTime('2026-12-07T05:05', true), '05:05');
+    assert.equal(HC.formatLocalTime('', false), '');
+  });
+
+  test('needsRefresh: nothing cached, another place, or older than 30 minutes', () => {
+    const place = { lat: -37.81, lon: 144.96 };
+    const now = 1e12;
+    assert.equal(HC.needsRefresh(null, place, now), true);
+    assert.equal(HC.needsRefresh({ key: '-37.81,144.96', at: now - 10 * 60e3 }, place, now), false);
+    assert.equal(HC.needsRefresh({ key: '-37.81,144.96', at: now - 31 * 60e3 }, place, now), true);
+    assert.equal(HC.needsRefresh({ key: '1.00,2.00', at: now }, place, now), true);
+  });
+
+  test('weatherStatus describes loading, live, offline and old readings', () => {
+    const at = new Date(2026, 11, 7, 9, 41).getTime();
+    assert.equal(HC.weatherStatus({ cache: null, failed: false, nowMs: at }).state, 'loading');
+    assert.deepEqual(HC.weatherStatus({ cache: null, failed: true, nowMs: at }), { state: 'none', text: 'Weather unavailable' });
+    assert.deepEqual(HC.weatherStatus({ cache: { at }, failed: false, nowMs: at + 60e3 }), { state: 'live', text: 'Updated 9:41 am' });
+    assert.deepEqual(HC.weatherStatus({ cache: { at }, failed: true, nowMs: at + 60e3, h24: true }), { state: 'offline', text: 'Offline · updated 09:41' });
+    assert.equal(HC.weatherStatus({ cache: { at }, failed: true, nowMs: at + 4 * 3600e3 }).state, 'old');
+  });
+
+  test('migration moves the sample city to one weather location for the TV', () => {
+    const defaultsFor = () => ({ unit: 'C', show: {} });
+    const v4 = { cur: 'you', data: { you: { city: 'London', unit: 'F' }, kids: { city: 'Melbourne' } } };
+    const { store } = HC.loadStore({ 'tvl.v4': JSON.stringify(v4) }, defaultsFor);
+    assert.deepEqual(store.place, { name: 'London', lat: 51.51, lon: -0.13 });
+    assert.deepEqual(store.data, { you: { unit: 'F' }, kids: {} });
+    const mel = HC.loadStore({ 'tvl.v4': JSON.stringify({ data: { you: { city: 'Melbourne' } } }) }, defaultsFor).store;
+    assert.equal(mel.place, undefined);
+  });
+});

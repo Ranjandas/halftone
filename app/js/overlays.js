@@ -3,14 +3,15 @@
 'use strict';
 // ---- overlays ----
 let layer='home';
-const layers={home,settings:setEl,who:whoEl,amb:ambEl};
+const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl};
 function show(name,focusSel){
-  for(const k of ['settings','who','amb'])layers[k].classList.toggle('off',k!==name);
+  for(const k of ['settings','who','amb','place'])layers[k].classList.toggle('off',k!==name);
   layer=name;ambOn=name==='amb';
   home.style.visibility=name==='amb'?'hidden':'';
   if(name==='settings'){$('panel').style.transform='';$('panel').dataset.off=0;renderSettings()}
   if(name==='who')$('whoList').innerHTML=PROFILES.map(([id,n,c])=>`<button class="f rounded-[28px] p-6 flex flex-col items-center gap-5 text-[34px]" style="color:var(--ink);--hi:var(--c${c+1})" data-prof="${id}"><span class="av">${n[0]}</span><span>${n}</span></button>`).join('');
   if(name==='amb'){shift();flash()}
+  if(name==='place')renderPlaces('')
   const sc=name==='home'?home:layers[name];
   (sc.querySelector(focusSel||'.f'))?.focus({preventScroll:true});
 }
@@ -19,6 +20,31 @@ function shift(){const n=HC.ambientNudge();$('ambClk').style.transform=`translat
 let tt;function toast(m,ms=1800){const e=$('toast');e.textContent=m;e.classList.remove('off');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('off'),ms)}
 function rerender(sel){apply();renderHome();save();renderSettings();setEl.querySelector(sel)?.focus({preventScroll:true})}
 function switchProfile(id){save();store.cur=id;st=load(id);save();flash();apply();renderHome();show('home','[data-app]');toast(`Hi, ${PROFILES.find(x=>x[0]===id)[1]}`)}
+
+// ---- weather location picker: search Open-Meteo's place names, or detect from the internet address ----
+let placeResults=[];
+function renderPlaces(msg){
+  $('placeNow').textContent='Now: '+place().name;
+  $('placeList').innerHTML=msg?`<p class="soft text-[26px] m-0 px-2">${esc(msg)}</p>`:placeResults.map((p,i)=>`<button class="f glass tint rounded-[20px] px-7 py-4 flex items-baseline gap-4 text-[28px] text-left" style="color:var(--ink);--hi:var(--c${i%5+1})" data-place="${i}"><span class="font-medium">${esc(p.name)}</span><span class="soft text-[22px]">${esc(p.detail)}</span></button>`).join('');
+}
+const focusFirstPlace=()=>placeEl.querySelector('[data-place]')?.focus({preventScroll:true});
+async function searchPlaces(){
+  const q=$('placeQ').value.trim();
+  if(!q){renderPlaces('Type a town or city first.');return}
+  renderPlaces('Searching…');
+  try{placeResults=HC.parsePlaces(await getJSON(HC.placeSearchUrl(q)));renderPlaces(placeResults.length?'':`Nothing found for “${q}”.`);focusFirstPlace()}
+  catch(e){placeResults=[];renderPlaces("Couldn't search. Check the TV's internet connection.")}
+}
+async function detectPlace(){
+  renderPlaces('Looking up your internet address…');
+  try{
+    const j=await getJSON('https://ipapi.co/json/');
+    if(typeof j.latitude!=='number'||typeof j.longitude!=='number')throw new Error('No location');
+    placeResults=[{name:j.city||'Your area',detail:[j.region,j.country_name].filter(Boolean).join(', '),lat:j.latitude,lon:j.longitude}];
+    renderPlaces('');focusFirstPlace();
+  }catch(e){placeResults=[];renderPlaces("Couldn't detect a location. Search for your town instead.")}
+}
+function pickPlace(i){const p=placeResults[i];if(!p)return;setPlace(p);toast('Weather for '+p.name);show('settings','[data-act=place]')}
 
 // ---- move / hide app tiles ----
 let moving=null;

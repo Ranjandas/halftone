@@ -28,3 +28,4 @@ Open work is tracked as [GitHub issues](https://github.com/Ranjandas/halftone/is
 - [x] `app/index.html` split into styles (`app/css/`) and one script per area (`app/js/`) (#11)
 - [x] Settings saved as changes from the defaults, with a version and migration from v0.2 (#10)
 - [x] Weather provider chosen: Open-Meteo, free and keyless ([docs/weather.md](weather.md)) (#12)
+- [x] Live weather card: Open-Meteo forecast, place search or detect, 30-minute refresh, cached with a calm offline state (#13)

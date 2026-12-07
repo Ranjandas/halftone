@@ -10,6 +10,11 @@ function act(b){
   else if(d.act==='close')show('home','[data-act=settings]');
   else if(d.act==='who')show('who',`[data-prof=${store.cur}]`);
   else if(d.act==='ambient')show('amb');
+  else if(d.act==='place'){placeResults=[];$('placeQ').value='';show('place','#placeQ')}
+  else if(d.act==='placeSearch')searchPlaces();
+  else if(d.act==='placeDetect')detectPlace();
+  else if(d.act==='placeClose')show('settings','[data-act=place]');
+  else if(d.place)pickPlace(+d.place);
   else if(d.act==='unhide'){st.hidden=[];rerender('[data-pref=motion]')}
   else if(d.act==='reset'){st=store.cur==='kids'?KIDS():DEF();flash();rerender('[data-act=reset]')}
   else if(d.prof)switchProfile(d.prof);
@@ -23,6 +28,9 @@ stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
 stage.addEventListener('mouseover',e=>{const b=e.target.closest('.f');if(b&&!moving&&document.activeElement!==b)b.focus({preventScroll:true})});
 
 // ---- spatial navigation + keep focus in view ----
+// the stage never scrolls natively (rows scroll by transform); typing in a field would otherwise scroll it
+const pinStage=()=>{if(stage.scrollTop||stage.scrollLeft){stage.scrollTop=0;stage.scrollLeft=0}};
+for(const ev of ['scroll','input','focusin','keyup'])stage.addEventListener(ev,()=>requestAnimationFrame(pinStage));
 const focusables=()=>[...layers[layer].querySelectorAll('.f')].filter(el=>el.offsetParent!==null);
 function move(dir){
   const all=focusables(),cur=document.activeElement;
@@ -43,13 +51,21 @@ function idle(){clearTimeout(idleT);if(st.ambient!=='off'&&layer==='home')idleT=
 document.addEventListener('keydown',e=>{
   idle();const k=e.key,c=e.keyCode,a=HC.remoteAction(k,c),dir=a&&a.type==='move'?a.dir:null;
   if(layer==='amb'){e.preventDefault();show('home');return}
+  // typing in a text field (the TV shows its on-screen keyboard): leave keys to the field, except
+  // OK or the keyboard's Done (65376) to search, Up and Down to leave it, Right at the end of the text, and Back
+  const field=e.target&&e.target.tagName==='INPUT'?e.target:null;
+  if(field){
+    if(k==='Enter'||c===65376){e.preventDefault();searchPlaces();return}
+    const atEnd=field.selectionStart===field.value.length;
+    if(!(dir==='u'||dir==='d'||(dir==='r'&&atEnd)||k==='Escape'||c===10009))return;
+  }
   if(moving){e.preventDefault();if(dir==='l'||dir==='r')moveStep(dir);else if(dir==='d')endMove(true);else if(k==='Enter'||k==='Escape'||c===10009||k==='m'||k==='M')endMove(false);return}
   if(dir){e.preventDefault();move(dir);return}
   const cur=document.activeElement;
   if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;held=false;
     if(cur?.dataset?.tile){holdT=setTimeout(()=>{held=true;holdT=null;startMove(cur.dataset.tile)},550)}else if(cur?.closest?.('#stage'))act(cur);return}
   if((k==='m'||k==='M')&&cur?.dataset?.tile){e.preventDefault();startMove(cur.dataset.tile);return}
-  if(k==='Escape'||k==='Backspace'||c===10009){e.preventDefault();if(layer!=='home')show('home','[data-act=settings]');return}
+  if(k==='Escape'||k==='Backspace'||c===10009){e.preventDefault();if(layer==='place')show('settings','[data-act=place]');else if(layer!=='home')show('home','[data-act=settings]');return}
   if(k==='s'||k==='S'||c===10133){e.preventDefault();layer==='settings'?show('home','[data-act=settings]'):show('settings','[data-theme][aria-pressed=true]');return}
   if(!a)return;
   if(a.type==='red'){st.theme=HC.cycle(['auto',...KNOWN.themes],st.theme);save();flash();apply();toast('Theme: '+(st.theme==='auto'?'Follows the day':THEMES[st.theme].name))}

@@ -1,4 +1,4 @@
-/* Halftone data: built-in data: themes, apps, inputs, sample weather, icons, words, profiles and wallpaper patterns.
+/* Halftone data: built-in data: themes, apps, inputs, icons, words, profiles and wallpaper patterns.
    Classic script: top-level names are shared with the other app/js files, which index.html loads in order. */
 'use strict';
 const THEMES={
@@ -11,12 +11,6 @@ const THEMES={
 };
 const APPS=[['Live TV','tv'],['YouTube','play'],['Netflix','film'],['Prime Video','film'],['Disney+','star'],['Plex','grid'],['Spotify','music'],['Browser','globe']];
 const INPUTS=[['HDMI 1','Game console'],['HDMI 2','Apple TV'],['HDMI 3','PC'],['USB','Media']];
-const CITIES={
-  Melbourne:{t:22,c:'Partly cloudy',i:'pc',hi:25,lo:14,h:58,w:14,d:[['sun',27,15],['pc',24,14],['rain',18,12],['cloud',20,13],['sun',26,16]]},
-  London:{t:6,c:'Light rain',i:'rain',hi:8,lo:3,h:86,w:22,d:[['rain',7,3],['cloud',8,4],['pc',9,5],['rain',7,2],['cloud',6,1]]},
-  Bengaluru:{t:24,c:'Clear',i:'sun',hi:28,lo:17,h:52,w:9,d:[['sun',28,17],['sun',29,17],['pc',27,18],['pc',27,17],['sun',28,16]]},
-  'San Francisco':{t:13,c:'Fog',i:'cloud',hi:15,lo:9,h:80,w:17,d:[['cloud',15,9],['pc',16,10],['sun',17,10],['rain',13,8],['pc',15,9]]}
-};
 const S='fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
 const IC={
   tv:`<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>`,
@@ -32,11 +26,15 @@ const IC={
   sun:`<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>`,
   cloud:`<path d="M7 18a4.5 4.5 0 01-.6-9A6 6 0 0118 9.5 4.3 4.3 0 0117.5 18z"/>`,
   pc:`<path d="M8 4.5a3.5 3.5 0 014.9 3.1M5.5 3l.8 1M3 7.5h1"/><path d="M8 20a4 4 0 01-.4-8 5.2 5.2 0 0110 .6 3.7 3.7 0 01-.6 7.4z"/>`,
-  rain:`<path d="M7 15a4.5 4.5 0 01-.6-9A6 6 0 0118 6.5 4.3 4.3 0 0117.5 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>`
+  rain:`<path d="M7 15a4.5 4.5 0 01-.6-9A6 6 0 0118 6.5 4.3 4.3 0 0117.5 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>`,
+  fog:`<path d="M7 13a4.5 4.5 0 01-.6-9A6 6 0 0118 4.5 4.3 4.3 0 0117.5 13z"/><path d="M4 17h16M6 20.5h12"/>`,
+  snow:`<path d="M7 15a4.5 4.5 0 01-.6-9A6 6 0 0118 6.5 4.3 4.3 0 0117.5 15z"/><path d="M8 18.5h.01M12 20.5h.01M16 18.5h.01M10 22h.01M14 22h.01" stroke-width="2.6"/>`,
+  storm:`<path d="M7 15a4.5 4.5 0 01-.6-9A6 6 0 0118 6.5 4.3 4.3 0 0117.5 15z"/><path d="M12.5 15l-2.5 4h4l-2.5 4"/>`,
+  pin:`<path d="M12 21s-6.5-6.1-6.5-11.2a6.5 6.5 0 0113 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/>`,
+  search:`<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>`
 };
 
 const SECS=[['edition','Morning edition'],['greeting','Greeting'],['clock','Clock'],['date','Date'],['session','Session timer'],['weather','Weather'],['forecast','5-day forecast'],['continue','Continue watching'],['apps','Apps'],['inputs','Inputs'],['hints','Remote hints']];
-const SUNSET={Melbourne:'8:41 pm',London:'3:52 pm',Bengaluru:'5:58 pm','San Francisco':'4:51 pm'};
 const WORDS=[['apricity','the warmth of the sun in winter'],['petrichor','the earthy smell after rain'],['komorebi','sunlight filtering through leaves'],['hygge','a mood of cosy contentment'],['fika','a slow coffee-and-cake break'],['psithurism','the sound of wind in the trees'],['crepuscular','of or like twilight'],['hiraeth','a longing for a home you miss']];
 const SHOWS=[['The Long Tide','S2 · E4',.62,0],['Small Kitchens','E7 · 18 min left',.3,1],['Northern Lines','S1 · E2',.8,2],['Orbit Club','Film · 52 min left',.45,3]];
 const PROFILES=[['you','You',0],['guest','Guest',1],['kids','Kids',2]];

@@ -3,7 +3,7 @@
    Classic script: top-level names are shared with the other app/js files, which index.html loads in order. */
 'use strict';
 // ---- profiles + settings, saved per profile ----
-const DEF=()=>({theme:'auto',motion:'calm',pattern:'dots',psize:'fine',h24:false,unit:'C',city:'Melbourne',ambient:'5',wind:true,order:APPS.map(a=>a[0]),hidden:[],show:Object.fromEntries(SECS.map(s=>[s[0],true]))});
+const DEF=()=>({theme:'auto',motion:'calm',pattern:'dots',psize:'fine',h24:false,unit:'C',ambient:'5',wind:true,order:APPS.map(a=>a[0]),hidden:[],show:Object.fromEntries(SECS.map(s=>[s[0],true]))});
 const KIDS=()=>({...DEF(),theme:'riso',pattern:'ripple',hidden:['Browser','Plex','Live TV'],show:{...DEF().show,weather:false,inputs:false,edition:false}});
 const KNOWN={themes:Object.keys(THEMES),patterns:Object.keys(PATTERNS),apps:APPS.map(a=>a[0])};
 const defaultsFor=id=>id==='kids'?KIDS():DEF();
