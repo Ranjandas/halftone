@@ -8,7 +8,6 @@ addEventListener('resize',fit);fit();
 
 const now=()=>{const d=new Date();if(prev.hour!==null)d.setHours(prev.hour,d.getMinutes());return d};
 const themeKey=()=>HC.resolveTheme(st.theme,now().getHours());
-const wx=()=>CITIES[st.city]||CITIES.Melbourne;
 let shown='';
 
 function apply(){

@@ -11,7 +11,7 @@ A calm, colour e-paper style launcher for Samsung Tizen TVs, built for the S90H.
 | Path | What it is |
 | --- | --- |
 | `app/` | The launcher as a Tizen web app: `index.html` (markup), `core.js` (pure logic), `tailwind.css` (built), `config.xml`, `icon.png` |
-| `app/js/` | UI code, one classic script per area, loaded in order: `base` (helpers), `data`, `storage`, `wallpaper`, `home`, `settings`, `overlays`, `input`, `main` (start-up). Top-level names are shared between them, so a new file goes in `index.html` before the files that use it |
+| `app/js/` | UI code, one classic script per area, loaded in order: `base` (helpers), `data`, `storage`, `weather`, `wallpaper`, `home`, `settings`, `overlays`, `input`, `main` (start-up). Top-level names are shared between them, so a new file goes in `index.html` before the files that use it |
 | `app/css/launcher.css` | Hand-written styles: wallpaper, the TV render path, focus, overlays |
 | `app/fonts/` | Literata and Figtree (SIL Open Font License) |
 | `site/` | The GitHub Pages website: home, install guide, user guide |

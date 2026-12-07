@@ -33,7 +33,7 @@ function tick(){
   const late=HC.isLongSession(s,st.wind);$('sessChip').classList.toggle('late',late);$('sessLbl').textContent=late?'Time for a break?':'Watching for';
   stage.classList.toggle('warm',HC.isQuietHour(h,st.wind));
   const doy=HC.dayOfYear(d),w=HC.wordOfTheDay(d,WORDS);
-  $('edNo').textContent='Edition No. '+doy;$('wotd').textContent=w[0];$('wotdM').textContent=', '+w[1];$('sunset').textContent='Sunset '+(SUNSET[st.city]||'');
+  $('edNo').textContent='Edition No. '+doy;$('wotd').textContent=w[0];$('wotdM').textContent=', '+w[1];$('sunset').textContent=wx().sunset[0]?'Sunset '+HC.formatLocalTime(wx().sunset[0],st.h24):'';
   $('aTime').innerHTML=hh+'<span class="colon">:</span>'+m+`<span class="text-[60px] soft">${ap}</span>`;$('aDate').textContent=ds;
   if(themeKey()!==shown){flash();apply();return}
   if(lastMin!==undefined&&lastMin!==m){if(st.motion==='eink'||ambOn)flash();if(ambOn)shift()}
@@ -42,11 +42,12 @@ function tick(){
 setInterval(tick,1000);
 
 const deg=c=>HC.temperature(c,st.unit);
+const weekday=date=>{const [y,mo,d]=String(date).split('-').map(Number);return new Date(y,mo-1,d).toLocaleDateString(undefined,{weekday:'short'})};
 function weather(){
-  const w=wx(),day=new Date();
-  $('wCity').textContent=st.city;$('wIcon').innerHTML=svg(w.i,100);$('wTemp').textContent=deg(w.t);$('wCond').textContent=w.c;
-  $('wMeta').innerHTML=`<span>H ${deg(w.hi)}  L ${deg(w.lo)}</span><span>Humidity ${w.h}%</span><span>Wind ${HC.windSpeed(w.w,st.unit)}</span>`;
-  $('wDays').innerHTML=w.d.map(([i,hi,lo],k)=>{const x=new Date(day);x.setDate(day.getDate()+k+1);
-    return `<div class="flex flex-col items-center gap-1 text-[22px]"><span class="soft">${x.toLocaleDateString(undefined,{weekday:'short'})}</span>${svg(i,36)}<span class="tnum">${deg(hi)} <span class="soft">${deg(lo)}</span></span></div>`}).join('');
-  $('aW').innerHTML=st.show.weather?`<span style="color:var(--c3)">${svg(w.i,48)}</span>${deg(w.t)} · ${w.c} in ${st.city}`:'';
+  const w=wx(),has=w.t!==null,status=HC.weatherStatus({cache:wxCache,failed:wxFailed,nowMs:Date.now(),h24:st.h24});
+  $('wCity').textContent=place().name;$('wStat').textContent=status.text;$('wStat').dataset.state=status.state;
+  $('wIcon').innerHTML=has?svg(w.i,100):'';$('wTemp').textContent=has?deg(w.t):'–';$('wCond').textContent=has?w.c:(status.state==='none'?'No connection':'');
+  $('wMeta').innerHTML=has?`<span>H ${deg(w.hi)}  L ${deg(w.lo)}</span><span>Humidity ${w.h}%</span><span>Wind ${HC.windSpeed(w.w,st.unit)}</span>`:'<span>Weather by Open-Meteo</span>';
+  $('wDays').innerHTML=w.d.map(([i,hi,lo,date])=>`<div class="flex flex-col items-center gap-1 text-[22px]"><span class="soft">${weekday(date)}</span>${svg(i,36)}<span class="tnum">${deg(hi)} <span class="soft">${deg(lo)}</span></span></div>`).join('');
+  $('aW').innerHTML=st.show.weather&&has?`<span style="color:var(--c3)">${svg(w.i,48)}</span>${deg(w.t)} · ${w.c} in ${place().name}`:'';
 }

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { press, focused, openApp } = require('./helpers');
+const { press, focused, openApp, forecastRequests } = require('./helpers');
 
 test.describe('home screen', () => {
   test('loads without errors and shows the core blocks', async ({ page }) => {
@@ -15,7 +15,7 @@ test.describe('home screen', () => {
 
   test('uses the bundled typefaces without the internet', async ({ page }) => {
     const external = [];
-    page.on('request', (r) => { if (!/^http:\/\/localhost/.test(r.url())) external.push(r.url()); });
+    page.on('request', (r) => { if (r.resourceType() === 'font' && !/^http:\/\/localhost/.test(r.url())) external.push(r.url()); });
     await openApp(page);
     const loaded = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -82,7 +82,7 @@ test.describe('settings', () => {
     await press(page, 's');
     await page.locator('[data-tog="weather"]').click();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('halftone.settings')));
-    expect(saved.v).toBe(5);
+    expect(saved.v).toBe(6);
     expect(saved.data.you).toEqual({ show: { weather: false } });
   });
 
@@ -266,5 +266,103 @@ test.describe('opening apps on a TV', () => {
     await page.locator('[data-tile="Spotify"]').click();
     await expect(page.locator('#toast')).toHaveText("Spotify isn't installed on this TV");
     expect(await page.evaluate(() => window.__launched)).toEqual([]);
+  });
+});
+
+test.describe('live weather', () => {
+  test('shows the current conditions, five days and the real sunset', async ({ page }) => {
+    await openApp(page);
+    await expect(page.locator('#wTemp')).toHaveText('22°');
+    await expect(page.locator('#wCond')).toHaveText('Partly cloudy');
+    await expect(page.locator('#wCity')).toHaveText('Melbourne');
+    await expect(page.locator('#wStat')).toHaveText(/^Updated \d{1,2}:\d{2}/);
+    await expect(page.locator('#wDays > div')).toHaveCount(5);
+    await expect(page.locator('#sunset')).toHaveText('Sunset 8:41 pm');
+    await expect(page.locator('[data-sec="weather"]')).toContainText('Open-Meteo');
+    expect(forecastRequests(page)[0]).toContain('latitude=-37.81&longitude=144.96');
+  });
+
+  test('a recent forecast is reused after a restart instead of fetched again', async ({ page }) => {
+    await openApp(page);
+    await expect(page.locator('#wTemp')).toHaveText('22°');
+    await page.reload();
+    await expect(page.locator('#wTemp')).toHaveText('22°');
+    await page.waitForTimeout(300);
+    expect(forecastRequests(page)).toHaveLength(1);
+  });
+
+  test('with no internet and nothing cached, the card says so calmly', async ({ page }) => {
+    const errors = await openApp(page, { weather: 'offline' });
+    await expect(page.locator('#wStat')).toHaveText('Weather unavailable');
+    await expect(page.locator('#wTemp')).toHaveText('–');
+    await expect(page.locator('#sunset')).toHaveText('');
+    expect(errors).toEqual([]);
+  });
+
+  test('when the internet drops, the last reading stays with its time', async ({ page }) => {
+    await page.addInitScript(() => {
+      const d = new Date().toISOString().slice(0, 10);
+      localStorage.setItem('halftone.weather', JSON.stringify({ key: '-37.81,144.96', at: Date.now() - 40 * 60e3,
+        data: { t: 17, c: 'Light rain', i: 'rain', isDay: true, hi: 19, lo: 11, h: 80, w: 20, d: [], days: [d], sunrise: [`${d}T05:55`], sunset: [`${d}T20:41`] } }));
+    });
+    await openApp(page, { weather: 'offline' });
+    await expect(page.locator('#wStat')).toHaveText(/^Offline · updated \d{1,2}:\d{2}/);
+    await expect(page.locator('#wTemp')).toHaveText('17°');
+    await expect(page.locator('#wCond')).toHaveText('Light rain');
+  });
+
+  test('search for a town and pick it as the weather location', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-act="place"]').click();
+    await expect(page.locator('#place')).not.toHaveClass(/off/);
+    await expect(page.locator('#placeQ')).toBeFocused();
+    await page.keyboard.type('Hobart');
+    await expect(page.locator('#placeQ')).toHaveValue('Hobart');
+    await expect.poll(() => page.evaluate(() => document.getElementById('stage').scrollTop)).toBe(0);
+    await press(page, 'Enter');
+    await expect(page.locator('[data-place]')).toHaveCount(2);
+    await expect(page.locator('[data-place="0"]')).toBeFocused();
+    await expect(page.locator('[data-place="0"]')).toContainText('Tasmania, Australia');
+    await press(page, 'Enter');
+    await expect(page.locator('#toast')).toHaveText('Weather for Hobart');
+    await expect(page.locator('#settings')).not.toHaveClass(/off/);
+    await expect(page.locator('[data-act="place"]')).toContainText('Hobart');
+    await expect.poll(() => forecastRequests(page).some((u) => u.includes('latitude=-42.88&longitude=147.33'))).toBe(true);
+    await press(page, 'Escape');
+    await expect(page.locator('#wCity')).toHaveText('Hobart');
+    await page.reload();
+    await expect(page.locator('#wCity')).toHaveText('Hobart');
+  });
+
+  test('Back leaves the location picker for settings', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-act="place"]').click();
+    await press(page, 'Escape');
+    await expect(page.locator('#place')).toHaveClass(/off/);
+    await expect(page.locator('#settings')).not.toHaveClass(/off/);
+    await expect(page.locator('[data-act="place"]')).toBeFocused();
+  });
+
+  test('detect the location from the internet address', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-act="place"]').click();
+    await page.locator('[data-act="placeDetect"]').click();
+    await expect(page.locator('[data-place="0"]')).toContainText('Geelong');
+    await page.locator('[data-place="0"]').click();
+    await expect(page.locator('#wCity')).toHaveText('Geelong');
+  });
+
+  test("v0.2's sample city becomes the weather location", async ({ page }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('tvl.v4', JSON.stringify({ cur: 'you', data: { you: { city: 'London', unit: 'C' } } }));
+    });
+    await openApp(page);
+    await expect(page.locator('#wCity')).toHaveText('London');
+    expect(forecastRequests(page)[0]).toContain('latitude=51.51');
   });
 });
