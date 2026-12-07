@@ -577,7 +577,8 @@ test('appInitials and iconDarkness', () => {
   for (let i = 0; i < 16; i++) inv.set([0, 0, 0, 255], i * 4);
   for (const i of [5, 6, 9, 10]) inv.set([255, 255, 255, 255], i * 4);
   const d = HC.iconDarkness(inv, 4, 2);
-  assert.ok(d.every((v) => v > 0.2 && v < 0.3), 'each cell holds one white pixel of four');
+  assert.ok(d.every((v) => v > 0.99), 'each cell holds one white pixel of four, stretched to full ink');
+  assert.deepEqual(HC.iconDarkness(new Uint8ClampedArray(64), 4, 2), [0, 0, 0, 0], 'a blank icon stays blank');
 });
 
 test.describe('the first row', () => {

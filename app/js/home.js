@@ -79,10 +79,12 @@ $('apps').addEventListener('focusin',e=>{const row=$('apps'),t=e.target,pad=24;
 // ---- app icons: the TV's own logos, printed as a dot screen in the theme's ink so they sit on the paper ----
 const printed=new Map();   // icon path + ink -> data URL (drawn once, then reused)
 function loadIcons(){
-  const ink=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#222';
   for(const img of $('apps').querySelectorAll('img.appicon')){
     const src=img.dataset.src;
     if(!img.classList.contains('printing')){img.src=src;continue}
+    // print in the same ink as the built-in glyphs on this tile
+    const probe=document.createElement('span');probe.className='ico';img.parentNode.appendChild(probe);
+    const ink=getComputedStyle(probe).color||'#222';probe.remove();
     const key=src+'|'+ink;
     if(printed.has(key)){const v=printed.get(key);if(v)img.src=v;else{img.classList.add('mono');img.src=src}img.classList.remove('printing');continue}
     const pic=new Image();
@@ -99,6 +101,6 @@ function printIcon(pic,ink){
   const px=x.getImageData(0,0,N,N).data;   // throws when the image is off-limits
   const lum=HC.iconDarkness(px,N,cell);
   x.clearRect(0,0,N,N);x.fillStyle=ink;
-  for(let i=0;i<lum.length;i++){const r=lum[i]*cell*.62;if(r<.35)continue;x.beginPath();x.arc((i%(N/cell))*cell+cell/2,Math.floor(i/(N/cell))*cell+cell/2,r,0,7);x.fill()}
+  for(let i=0;i<lum.length;i++){const r=lum[i]*cell*.74;if(r<.4)continue;x.beginPath();x.arc((i%(N/cell))*cell+cell/2,Math.floor(i/(N/cell))*cell+cell/2,r,0,7);x.fill()}
   return c.toDataURL('image/png');
 }

@@ -714,7 +714,9 @@
       }
       out[cy * n + cx] = Math.max(0, Math.min(1, sum / (cell * cell)));
     }
-    return out;
+    // stretch so the darkest part of the logo prints solid, and lift the mid-tones so the mark reads clearly
+    const peak = Math.max(...out);
+    return peak > 0 ? out.map((v) => Math.pow(v / peak, 0.6)) : out;
   }
 
   /** Added app tiles as saved: [{ id, name }], without duplicates or clashes with the built-in tiles. */
