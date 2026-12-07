@@ -29,6 +29,7 @@ function summary(r) {
   if (r.type === 'error') return `ERROR ${r.message} (${r.src}:${r.line})`;
   if (r.type === 'hello') return `hello ${r.ua}\n  screen ${r.screen} dpr ${r.dpr} viewport ${r.viewport} inner ${r.inner}`;
   if (r.type === 'styles') return `styles ${r.selector}\n${r.missing ? '  (no such element)' : Object.entries(r.styles).map(([k, v]) => `  ${k}: ${v}`).join('\n')}`;
+  if (r.type === 'visible') return `visible ${r.state}`;
   if (r.type === 'probe') return `probe\n${JSON.stringify(r, null, 2)}`;
   return JSON.stringify(r);
 }

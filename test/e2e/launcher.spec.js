@@ -660,16 +660,17 @@ test.describe('back up and restore', () => {
       } };
     });
     await openApp(page);
+    // settings scroll smoothly to the focused button, so mouse clicks can miss; send the clicks straight to the buttons
     await press(page, 's');
     await expect(page.locator('[data-bact="download"]')).toHaveCount(0);
-    await page.locator('[data-theme="kraft"]').click();
-    await page.locator('[data-bact="usbSave"]').click();
+    await page.locator('[data-theme="kraft"]').dispatchEvent('click');
+    await page.locator('[data-bact="usbSave"]').dispatchEvent('click');
     await expect(page.locator('#toast')).toHaveText('Saved halftone-settings.json to the USB drive');
     expect(Object.keys(await page.evaluate(() => window.__files))).toEqual(['removable_sda1/halftone-settings.json']);
-    await page.locator('[data-theme="moss"]').click();
-    await page.locator('[data-bact="usbLoad"]').click();
+    await page.locator('[data-theme="moss"]').dispatchEvent('click');
+    await page.locator('[data-bact="usbLoad"]').dispatchEvent('click');
     await expect(page.locator('[data-bact="usbLoad"]')).toHaveText('Press OK again to replace all settings');
-    await page.locator('[data-bact="usbLoad"]').click();
+    await page.locator('[data-bact="usbLoad"]').dispatchEvent('click');
     await expect(page.locator('#toast')).toHaveText('Settings loaded: 3 profiles');
     expect(await theme(page)).toBe('#dcc8a8');
   });
