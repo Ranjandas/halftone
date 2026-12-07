@@ -31,10 +31,13 @@ function renderSettings(){
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Weather location</span><button class="f glass rounded-full px-6 py-3 text-[23px] flex items-center gap-3" style="color:var(--ink)" data-act="place"><span class="ico">${svg('pin',28)}</span>${esc(place().name)} · Change</button></div>`
     +seg('Ambient mode after','ambient',[['off','Never'],['1','1 min'],['5','5 min'],['15','15 min']])
     +seg('Gentle wind-down','wind',[['true','On'],['false','Off']])
+    +seg('Quiet hours from','quietFrom',[['20','8 pm'],['21','9 pm'],['22','10 pm'],['23','11 pm'],['0','12 am']])
+    +seg('Quiet hours until','quietTo',[['5','5 am'],['6','6 am'],['7','7 am'],['8','8 am']])
+    +seg('Break reminder after','breakAfter',[['60','1 h'],['90','1½ h'],['120','2 h'],['180','3 h'],['0','Never']])
     +seg("Ask who's watching at start",'ask',[['true','Yes'],['false','No']],store.ask)
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Hidden apps</span>${st.hidden.length?`<button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="unhide">Show ${st.hidden.length} hidden</button>`:'<span class="soft text-[23px]">None hidden</span>'}</div>`;
   $('preview').innerHTML=seg('Time of day','part',[['live','Live'],['dawn','Dawn'],['day','Day'],['golden','Golden'],['night','Night']],prev.part||'live','prev')
-    +seg('Session length','late',[['false','Live'],['true','2 h 15 m']],prev.late,'prev')
+    +seg('Session length','late',[['false','Live'],['true','Past the reminder']],prev.late,'prev')
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Ambient mode</span><button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="ambient">Start now</button></div>`
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Profiles</span><button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="who">Switch profile</button></div>`;
 }

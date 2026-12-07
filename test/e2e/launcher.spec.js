@@ -182,6 +182,36 @@ test.describe('features', () => {
     await expect(page.locator('#sessChip')).toHaveClass(/late/);
   });
 
+  test('wind-down: the break reminder and quiet hours can be changed', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 7, 20, 30) });
+    await openApp(page);
+    await expect(page.locator('#stage')).not.toHaveClass(/warm/);
+    await press(page, 's');
+    await page.locator('[data-pref="quietFrom"][data-val="20"]').click();
+    await expect(page.locator('#stage')).toHaveClass(/warm/);
+    await page.locator('[data-pref="breakAfter"][data-val="60"]').click();
+    await press(page, 'Escape');
+    await page.clock.runFor('59:00');
+    await expect(page.locator('#sessLbl')).toHaveText('Watching for');
+    await page.clock.runFor('02:00');
+    await expect(page.locator('#sessLbl')).toHaveText('Time for a break?');
+  });
+
+  test('wind-down: a session starts again after ambient mode or the TV being off', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 7, 12, 0) });
+    await openApp(page);
+    await page.clock.runFor('30:00');
+    await expect(page.locator('#sess')).toHaveText(/^0:30:/);
+    await press(page, '3');
+    await press(page, 'Enter');
+    await expect(page.locator('#sess')).toHaveText(/^0:00:0\d$/);
+    await page.clock.runFor('05:00');
+    await expect(page.locator('#sess')).toHaveText(/^0:05:/);
+    await page.clock.pauseAt(new Date(2026, 11, 7, 15, 0));    // the TV slept: no ticks for hours
+    await page.clock.resume();
+    await expect(page.locator('#sess')).toHaveText(/^0:00:0\d$/);
+  });
+
   test('colour buttons: red changes theme, green changes pattern', async ({ page }) => {
     await openApp(page);
     await press(page, '1');

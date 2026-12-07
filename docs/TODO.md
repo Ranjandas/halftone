@@ -32,3 +32,4 @@ Open work is tracked as [GitHub issues](https://github.com/Ranjandas/halftone/is
 - [x] Weather wallpaper follows live conditions, with night variants and a gentle fade between them (#14)
 - [x] Follows the day switches at the real sunrise and sunset, with a theme per part of the day (#15)
 - [x] Morning edition: real sunset, 159 words, and an optional calendar line from a private iCal link (#16)
+- [x] Wind-down quiet hours and break reminder are settings; a session is defined and restarts after ambient mode or sleep (#19)
