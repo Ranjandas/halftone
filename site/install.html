@@ -95,10 +95,10 @@ npm install
 npm run build:css
 npm test             # unit and browser tests
 npm run package      # writes build/Halftone.wgt (unsigned)</code></pre>
-  <p>To install your own build, either give <code>build/Halftone.wgt</code> to an installer app as above, or sign and install it with the Tizen tools. Create a Samsung certificate profile called <code>halftone</code> in Tizen Studio's Certificate Manager, connect the TV (port <code>26101</code>), then:</p>
-<pre><code>sdb connect 192.168.1.50
-tizen package -t wgt -s halftone -- app
-tizen install -n Halftone.wgt -t YOUR_TV_NAME -- app</code></pre>
+  <p>To install your own build, either give <code>build/Halftone.wgt</code> to an installer app as above, or sign and install it with the Tizen tools. Create a Samsung certificate profile called <code>halftone</code> in Tizen Studio's Certificate Manager, then give the TV's address and run one command. It builds, signs, installs and opens Halftone:</p>
+<pre><code>TV_HOST=192.168.1.50 TIZEN_PROFILE=halftone npm run deploy
+TV_HOST=192.168.1.50 npm run deploy -- --release v0.2.0   # or install a release, signed with your certificate</code></pre>
+  <p>Set <code>TIZEN_HOME</code> if Tizen Studio isn't in <code>~/tizen-studio</code>. If something only goes wrong on the TV, <a href="https://github.com/Ranjandas/halftone/blob/main/docs/debugging-on-tv.md">Debugging on a retail TV</a> explains the diagnostics build.</p>
   <p>Releases are made by pushing a version tag such as <code>v0.2.0</code>; GitHub builds and attaches <code>Halftone.wgt</code>.</p>
 </section>
 

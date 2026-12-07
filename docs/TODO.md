@@ -37,3 +37,5 @@ Open work is tracked as [GitHub issues](https://github.com/Ranjandas/halftone/is
 - [x] Editable profiles: rename, picture, colour, Kids on or off, add and remove, and an optional Kids PIN (#18)
 - [x] Back up and restore all settings: USB drive on the TV, a file in a browser, or a web link (#22)
 - [x] OLED care: the home screen shifts a few pixels every 3 minutes (#25)
+- [x] `npm run deploy`: build or fetch a release, sign, install and launch on the TV in one command (#8)
+- [x] Debugging on a retail TV documented, with a diagnostics server and script behind `--diag` ([docs/debugging-on-tv.md](debugging-on-tv.md)) (#9)

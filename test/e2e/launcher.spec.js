@@ -674,3 +674,19 @@ test.describe('back up and restore', () => {
     expect(await theme(page)).toBe('#dcc8a8');
   });
 });
+
+test('TV diagnostics report frame rate and key latency, and take remote presses from the laptop', async ({ page }) => {
+  const reports = [];
+  const queue = [{ key: 'ArrowDown' }, { styles: '#inks' }];
+  await page.route('http://diag.test/report', (r) => { reports.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 204 }); });
+  await page.route('http://diag.test/next', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(queue.length ? [queue.shift()] : []) }));
+  await page.addInitScript(() => { window.HALFTONE_DIAG = 'http://diag.test'; });
+  await openApp(page);
+  await page.addScriptTag({ path: require('path').join(__dirname, '../../scripts/tv-diag.js') });
+  await expect.poll(() => reports.find((r) => r.type === 'hello')).toBeTruthy();
+  await expect.poll(() => reports.find((r) => r.type === 'key' && r.key === 'ArrowDown'), { timeout: 8000 }).toBeTruthy();
+  await expect.poll(() => reports.find((r) => r.type === 'styles'), { timeout: 8000 }).toBeTruthy();
+  expect((await focused(page)).tile).toBeTruthy();          // the press moved focus down to the app row
+  await expect.poll(() => reports.find((r) => r.type === 'fps'), { timeout: 8000 }).toBeTruthy();
+  expect(reports.find((r) => r.type === 'fps').fps).toBeGreaterThan(0);
+});
