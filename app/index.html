@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 #wp{position:absolute;inset:0;overflow:hidden}
 #inks{position:absolute;inset:-400px;transform:rotate(var(--rot,15deg));filter:saturate(var(--sat,.85));-webkit-mask:var(--pm);mask:var(--pm)}
 #inks .b{margin:400px 0 0 400px}
-.pv{height:64px;border-radius:12px;background:var(--paper);border:2px solid var(--rule);overflow:hidden;position:relative}
+.pv{box-sizing:border-box;width:100%;align-self:stretch;height:64px;border-radius:12px;background:var(--paper);border:2px solid var(--rule);overflow:hidden;position:relative}
 .pv i{position:absolute;inset:-30px;transform:rotate(var(--rot));background:linear-gradient(120deg,var(--c1),var(--c2) 50%,var(--c3));-webkit-mask:var(--pm);mask:var(--pm)}
 .b{position:absolute;width:1000px;height:1000px;border-radius:50%;filter:blur(70px);opacity:var(--bo,.75);will-change:transform;transition:background 1s;
   animation:var(--an) calc(var(--d) * var(--spd,1)) var(--ease,ease-in-out) infinite alternate}
