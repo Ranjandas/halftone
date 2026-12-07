@@ -6,6 +6,7 @@ function act(b){
   const d=b.dataset;
   if(d.tile&&moving)return endMove(false);
   if(d.app)openApp(d.app);
+  else if(d.input)openInput(d.input);
   else if(d.act==='settings')openSettings();
   else if(d.pact)profileAction(d.pact,d.pid);
   else if(d.bact)backupAction(d.bact);

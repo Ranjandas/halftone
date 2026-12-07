@@ -432,6 +432,24 @@ test('the first row can show pinned apps, or be hidden', async ({ page }) => {
   await expect(page.locator('#cont')).toBeHidden();
 });
 
+test('the Inputs row lists the TV\'s connected sources and switches to one', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__calls = [];
+    window.tizen = {
+      application: { getAppsInfo: (ok) => ok([]), launch: (id) => window.__calls.push(['launch', id]), getCurrentApplication: () => ({ appInfo: { id: 'x' } }) },
+      systeminfo: { getPropertyValue: (p, ok) => ok({ connected: [{ type: 'TV', number: 1 }, { type: 'HDMI', number: 1, editName: null, signal: true }, { type: 'HDMI', number: 2, editName: 'Apple TV' }] }) },
+      tvwindow: { setSource: (src, ok, err, win) => { window.__calls.push(['setSource', src.type + src.number, win]); ok(src); } },
+    };
+  });
+  await openApp(page);
+  await expect(page.locator('[data-input]')).toHaveText(['HDMI 1', /HDMI 2\s*Apple TV/, 'All sources']);
+  await page.locator('[data-input="HDMI:2"]').dispatchEvent('click');
+  await expect(page.locator('#toast')).toHaveText('Switching to HDMI 2…');
+  expect(await page.evaluate(() => window.__calls)).toEqual([['setSource', 'HDMI2', 'MAIN'], ['launch', 'org.tizen.tv-viewer']]);
+  await page.locator('[data-input="all"]').dispatchEvent('click');
+  expect((await page.evaluate(() => window.__calls)).pop()).toEqual(['launch', 'org.tizen.SMSourceAPP']);
+});
+
 test('the web demo offers sample apps to add', async ({ page }) => {
   await openApp(page);
   await press(page, 's');
@@ -793,7 +811,7 @@ test('TV diagnostics report frame rate and key latency, and take remote presses 
   await expect.poll(() => reports.find((r) => r.type === 'hello')).toBeTruthy();
   await expect.poll(() => reports.find((r) => r.type === 'key' && r.key === 'ArrowDown'), { timeout: 8000 }).toBeTruthy();
   await expect.poll(() => reports.find((r) => r.type === 'styles'), { timeout: 8000 }).toBeTruthy();
-  expect((await focused(page)).app).toBeTruthy();           // the press reached the launcher (focus moved off the first tile)
+  expect(await page.evaluate(() => document.activeElement.dataset.input)).toBeTruthy();   // the press moved focus down to the Inputs row
   await expect.poll(() => reports.find((r) => r.type === 'fps'), { timeout: 8000 }).toBeTruthy();
   expect(reports.find((r) => r.type === 'fps').fps).toBeGreaterThan(0);
 });

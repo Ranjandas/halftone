@@ -10,6 +10,8 @@
     <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
     <tizen:privilege name="http://tizen.org/privilege/application.info"/>
     <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <!-- the Inputs row: read the connected sources and switch to one -->
+    <tizen:privilege name="http://tizen.org/privilege/tv.window"/>
     <!-- back up and restore settings on a USB drive -->
     <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>
     <tizen:privilege name="http://tizen.org/privilege/filesystem.write"/>

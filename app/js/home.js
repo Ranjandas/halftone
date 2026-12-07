@@ -27,7 +27,8 @@ function renderHome(){
     return `<button class="f glass tint rounded-[22px] w-[160px] h-[124px] flex flex-col items-center justify-center gap-3 text-[24px] ${moving===n?'moving':''}" style="color:var(--ink);${hue(k<0?j:k)}" data-app="${esc(n)}" data-tile="${esc(n)}">${img||glyph}<span class="truncate max-w-[140px]">${esc(n)}</span></button>`}).join('')
    +`<button class="f glass rounded-[22px] w-[150px] h-[124px] flex flex-col items-center justify-center gap-3 text-[24px]" style="color:var(--ink)" data-act="settings"><span class="ico">${svg('gear',40)}</span><span>Settings</span></button>`;
   loadIcons();
-  $('inputs').innerHTML=INPUTS.map(([n,d],k)=>`<button class="f glass tint rounded-[24px] px-7 py-4 flex items-center gap-4 text-[24px]" style="color:var(--ink);${hue(k+2)}" data-app="${n}"><span class="ico">${svg('hdmi',34)}</span><span class="font-medium">${n}</span><span class="soft">${d}</span></button>`).join('');
+  $('inputs').innerHTML=inputs().map((x,k)=>`<button class="f glass tint rounded-[24px] px-7 py-4 flex items-center gap-4 text-[24px]" style="color:var(--ink);${hue(k+2)}" data-input="${esc(x.key)}"><span class="ico">${svg('hdmi',34)}</span><span class="font-medium">${esc(x.label)}</span>${x.detail?`<span class="soft">${esc(x.detail)}</span>`:''}</button>`).join('')
+    +`<button class="f glass rounded-[24px] px-7 py-4 flex items-center gap-4 text-[24px]" style="color:var(--ink)" data-input="all"><span class="ico">${svg('grid',34)}</span><span class="font-medium">All sources</span></button>`;
 }
 
 let sessionT0=Date.now(),lastTick=Date.now(),lastMin;

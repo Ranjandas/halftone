@@ -104,3 +104,20 @@ function addApp(i){
   save();renderHome();toast(`${a.name} added to your apps`);
   renderAddApps();(addEl.querySelector(`[data-addapp="${Math.min(i,addChoices.length-1)}"]`)||addEl.querySelector('[data-act=addClose]'))?.focus({preventScroll:true});
 }
+
+// ---- inputs: switch the TV to a connected source ----
+// tvwindow.setSource changes the TV's main source; the TV's own viewer then shows it full screen,
+// with the remote going to the device (HDMI-CEC) as usual. "All sources" opens the TV's Source menu.
+let sources=null;
+const HAS_SOURCES=typeof tizen!=='undefined'&&!!tizen.systeminfo&&!!tizen.tvwindow;
+try{tizen.systeminfo.getPropertyValue('VIDEOSOURCE',v=>{sources=v;renderHome()},()=>{sources=null})}catch(e){}
+const inputs=()=>HC.inputList(HAS_SOURCES?sources:SAMPLE_SOURCES);
+function launchId(id,label){try{tizen.application.launch(id,null,()=>toast(`Couldn't open ${label}`))}catch(e){toast(`Couldn't open ${label}`)}}
+function openInput(key){
+  if(key==='all'){toast('Opening sources…');launchId('org.tizen.SMSourceAPP','sources');return}
+  const x=inputs().find(i=>i.key===key);if(!x)return;
+  toast(`Switching to ${x.label}…`);
+  if(!HAS_SOURCES)return;
+  try{tizen.tvwindow.setSource(x.source,()=>launchId('org.tizen.tv-viewer',x.label),()=>launchId('org.tizen.SMSourceAPP','sources'),'MAIN')}
+  catch(e){launchId('org.tizen.SMSourceAPP','sources')}
+}
