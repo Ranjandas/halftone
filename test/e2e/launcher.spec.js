@@ -77,6 +77,29 @@ test.describe('settings', () => {
     await expect(page.locator('[data-sec="weather"]')).toBeHidden();
   });
 
+  test('only changed settings are saved, with a version', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-tog="weather"]').click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('halftone.settings')));
+    expect(saved.v).toBe(5);
+    expect(saved.data.you).toEqual({ show: { weather: false } });
+  });
+
+  test('settings saved by v0.2 carry over', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('tvl.v4', JSON.stringify({ cur: 'you', ask: false, data: { you: { theme: 'kraft', unit: 'F', motion: 'calm', show: { weather: true, clock: true } } } }));
+    });
+    await openApp(page);
+    expect(await page.evaluate(() => document.getElementById('stage').style.getPropertyValue('--paper'))).toBe('#dcc8a8');
+    await expect(page.locator('#wTemp')).toHaveText(/°$/);
+    const stored = await page.evaluate(() => ({ old: localStorage.getItem('tvl.v4'), now: JSON.parse(localStorage.getItem('halftone.settings')) }));
+    expect(stored.old).toBeNull();
+    expect(stored.now.data.you).toEqual({ theme: 'kraft', unit: 'F' });
+  });
+
   test('picking a theme recolours the paper and is remembered', async ({ page }) => {
     await openApp(page);
     await press(page, 's');

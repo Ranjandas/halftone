@@ -174,3 +174,47 @@ test('findInstalledApp matches tile names to installed TV apps', () => {
   assert.equal(HC.findInstalledApp('Spotify', apps), null);
   assert.equal(HC.findInstalledApp('Netflix', null), null);
 });
+
+test.describe('saved settings', () => {
+  const defaults = () => ({ theme: 'auto', unit: 'C', order: ['A', 'B'], hidden: [], show: { clock: true, weather: true } });
+  const kids = () => ({ ...defaults(), theme: 'riso', hidden: ['B'] });
+  const defaultsFor = (id) => (id === 'kids' ? kids() : defaults());
+
+  test('settingsDiff keeps only what differs from the defaults', () => {
+    assert.deepEqual(HC.settingsDiff(defaults(), defaults()), {});
+    const s = { ...defaults(), unit: 'F', order: ['B', 'A'], show: { clock: true, weather: false } };
+    assert.deepEqual(HC.settingsDiff(defaults(), s), { unit: 'F', order: ['B', 'A'], show: { weather: false } });
+    assert.deepEqual(HC.settingsDiff(kids(), { ...kids(), hidden: [] }), { hidden: [] });
+  });
+
+  test('a new install starts fresh at the current version', () => {
+    const { store, migrated } = HC.loadStore({}, defaultsFor);
+    assert.equal(migrated, false);
+    assert.deepEqual(store, { v: HC.SETTINGS_VERSION, cur: 'you', ask: false, data: {} });
+  });
+
+  test('v4 settings, saved in full, keep only the changes', () => {
+    const v4 = { cur: 'kids', ask: true, data: { you: { ...defaults(), unit: 'F' }, kids: { ...kids(), theme: 'moss' } } };
+    const { store, migrated } = HC.loadStore({ 'tvl.v4': JSON.stringify(v4) }, defaultsFor);
+    assert.equal(migrated, true);
+    assert.deepEqual(store, { v: HC.SETTINGS_VERSION, cur: 'kids', ask: true, data: { you: { unit: 'F' }, kids: { theme: 'moss' } } });
+  });
+
+  test('the oldest single-profile settings become the You profile', () => {
+    const { store } = HC.loadStore({ 'tvl.settings': JSON.stringify({ ...defaults(), theme: 'kraft' }) }, defaultsFor);
+    assert.deepEqual(store.data, { you: { theme: 'kraft' } });
+  });
+
+  test('a changed default reaches settings saved after migration', () => {
+    const { store } = HC.loadStore({ 'tvl.v4': JSON.stringify({ data: { you: defaults() } }) }, defaultsFor);
+    const newer = { ...defaults(), unit: 'F' };
+    const merged = { ...newer, ...store.data.you };
+    assert.equal(merged.unit, 'F');
+  });
+
+  test('current settings load as saved, and unreadable values start fresh', () => {
+    const saved = { v: HC.SETTINGS_VERSION, cur: 'guest', ask: false, data: { guest: { h24: true } } };
+    assert.deepEqual(HC.loadStore({ [HC.STORAGE_KEY]: JSON.stringify(saved) }, defaultsFor), { store: saved, migrated: false });
+    assert.equal(HC.loadStore({ [HC.STORAGE_KEY]: '{oops' }, defaultsFor).store.cur, 'you');
+  });
+});
