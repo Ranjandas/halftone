@@ -110,7 +110,7 @@ function addApp(i){
 
 // ---- inputs: switch the TV to a connected source ----
 // tvwindow.setSource changes the TV's main source; the TV's own viewer then shows it full screen,
-// with the remote going to the device (HDMI-CEC) as usual. "All sources" opens the TV's Source menu.
+// with the remote going to the device (HDMI-CEC) as usual.
 let sources=null;
 const HAS_SOURCES=typeof tizen!=='undefined'&&!!tizen.systeminfo&&!!tizen.tvwindow;
 try{tizen.systeminfo.getPropertyValue('VIDEOSOURCE',v=>{sources=v;renderHome()},()=>{sources=null})}catch(e){}
@@ -125,7 +125,6 @@ function launchId(id,label,then){
 }
 function openInput(key){
   // the Source menu opens over the current picture, so step aside for it too
-  if(key==='all'){toast('Opening sources…');launchId('org.tizen.SMSourceAPP','sources',hideSelf);return}
   const x=inputs().find(i=>i.key===key);if(!x)return;
   toast(`Switching to ${x.label}…`);
   if(!HAS_SOURCES)return;
@@ -140,36 +139,25 @@ function watchSource(source,label){
 }
 
 // ---- coming back to Halftone when an app closes ----
-// Samsung sends Back/Exit in an app to its own launcher. Two ways round it, both tried:
-// 1. open the app in Halftone's task group (launch mode GROUP), so closing it returns to the caller;
-// 2. watch the opened app, and when it stops being active while Halftone is hidden, bring Halftone back.
-let childApp=null;
-function openAsChild(id,label){
-  childApp=id;watchChild(id);
-  const fallback=e=>{note('group launch failed '+id,e);launchId(id,label)};
-  try{
-    const ac=new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default',null,null,null,null,'GROUP');
-    tizen.application.launchAppControl(ac,id,()=>note('group launched',id),fallback);
-  }catch(e){fallback(e)}
-}
-// 3. Halftone keeps running while hidden, so check every 2 s whether the opened app is still running;
-//    once it has closed (Back/Exit), come back to the front.
-let childPoll=null,childSeen=false;
-function stopChildPoll(){clearInterval(childPoll);childPoll=null}
+// Samsung sends Back/Exit in any app to its own home, and tells other apps nothing (a GROUP launch and
+// addAppStatusChangeListener were both tried on the S90H and ignored). Halftone keeps running while hidden,
+// so it checks every second whether the app it opened is still running, and comes back once it has closed.
+// Apps the TV keeps resident (YouTube, Netflix, Prime Video) never leave the list, so they can't be followed.
+let childApp=null,childPoll=null;
+function stopChildPoll(){clearInterval(childPoll);childPoll=null;childApp=null}
+function openAsChild(id,label){launchId(id,label,()=>watchChild(id))}
 function watchChild(id){
-  stopChildPoll();childSeen=false;let checks=0;
+  stopChildPoll();childApp=id;let checks=0,seen=false,last='';
   childPoll=setInterval(()=>{
-    if(++checks>7200||childApp!==id){stopChildPoll();return}
+    if(++checks>4*3600){stopChildPoll();return}
     try{tizen.application.getAppsContext(list=>{
-      const running=list.some(c=>c.appId===id);
-      if(checks===2)note('contexts',list.map(c=>c.appId).join(' '));
-      if(running){childSeen=true;return}
-      if(childSeen&&document.visibilityState==='hidden'){stopChildPoll();childApp=null;note('returning','poll');launchId(SELF_ID,'Halftone')}
+      if(childApp!==id)return;
+      // for the diagnostics build: report the running list whenever it changes (looking for a sign of leaving resident apps)
+      const ids=list.map(c=>c.appId+':'+c.id).join(' ');if(ids!==last){last=ids;note('contexts',ids)}
+      if(list.some(c=>c.appId===id)){seen=true;return}
+      if(seen&&document.visibilityState==='hidden'){stopChildPoll();note('returning',id);launchId(SELF_ID,'Halftone')}
     },e=>{note('contexts failed',e);stopChildPoll()})}catch(e){note('contexts threw',e);stopChildPoll()}
-  },2000);
+  },1000);
 }
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&childSeen&&!childPoll)childApp=null});
-try{tizen.application.addAppStatusChangeListener((appId,active)=>{
-  note('status',appId+(active?' active':' inactive'));
-  if(appId===childApp&&!active&&document.visibilityState==='hidden'){childApp=null;note('returning','');launchId(SELF_ID,'Halftone')}
-})}catch(e){note('status listener failed',e)}
+// back on screen some other way (Smart Hub, the apps row): stop following
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&childPoll)stopChildPoll()});
