@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 /* TV render path. Measured on an S90H (Chromium 130, armv7), Flowing motion ran at ~6 fps on the desktop path:
    - masking, filtering or blending over the moving blobs re-rasterises the whole 2.7k sheet every frame, so on the
      TV the dot screen is a still paper layer with holes (#scr, mask-composite) laid over the inks, the paper fibre
-     is printed onto that layer instead of multiplied over everything, and the 70px blur and saturate are dropped;
+     is printed onto that layer instead of multiplied over everything, and the 70px blurring and saturation filters are dropped;
    - the GPU is fill-rate bound, so the five blobs are a little smaller (820px).
    Result: 58-60 fps with Flowing motion. The web demo keeps the original path. */
 #scr{display:none}
