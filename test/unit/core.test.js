@@ -509,3 +509,53 @@ test('pixel shift walks a small loop, one step at a time', () => {
   }
   assert.deepEqual(HC.pixelShift(2, 6), { x: 6, y: 6 });
 });
+
+test.describe('installed apps', () => {
+  // a slice of getAppsInfo() from an S90H (Tizen 10)
+  const tv = [
+    { id: '9Ur5IzDKqV.TizenYouTube', name: 'YouTube', show: true, iconPath: '/opt/usr/apps/9Ur5IzDKqV/shared/res/yt.png' },
+    { id: 'com.samsung.tv.cobalt-yt', name: 'Youtube', show: true },
+    { id: 'org.tizen.primevideo-dummy', name: 'Prime Video', show: true },
+    { id: 'org.tizen.primevideo', name: 'Prime Video', show: true, iconPath: '/opt/usr/apps/org.tizen.primevideo/shared/res/ignition.png' },
+    { id: 'org.tizen.tv-viewer', name: 'tv-viewer', show: false },
+    { id: 'rJeHak5zRg.Spotify', name: 'Spotify - Music and Podcasts', show: true },
+    { id: '3KA0pm7a7V.TubiTV', name: 'Tubi - Free Movies ＆ TV', show: true },
+    { id: '73iTZRTc34.Stan', name: 'Stan', show: true },
+    { id: 'yL49PNFmjW.PromotionApp', name: 'Samsung Promotion', show: true },
+    { id: '26emanual3.emanual', name: 'User Guide', show: true },
+    { id: 'HltnLnchr0.Halftone', name: 'Halftone', show: true },
+    { id: 'org.tizen.wizard.something', name: 'wizard', show: true },
+    { id: 'com.samsung.tv.csfs', name: 'csfs', show: false },
+    { id: 'HEPsqFNie0.tvplusstandalone', name: 'Samsung TV Plus', show: false },
+  ];
+
+  test('appCatalog keeps real apps with friendly names', () => {
+    const cat = HC.appCatalog(tv, 'HltnLnchr0.Halftone');
+    assert.deepEqual(cat.map((a) => a.name), ['Live TV', 'Prime Video', 'Spotify', 'Stan', 'Tubi', 'YouTube']);
+    assert.equal(cat.find((a) => a.name === 'YouTube').id, 'com.samsung.tv.cobalt-yt', 'the alias is dropped');
+    assert.equal(cat.find((a) => a.name === 'Prime Video').id, 'org.tizen.primevideo', 'not the stand-in');
+    assert.match(cat.find((a) => a.name === 'Prime Video').icon, /ignition\.png$/);
+    assert.deepEqual(HC.appCatalog(null), []);
+  });
+
+  test('cleanAdded drops broken, duplicate and built-in entries', () => {
+    assert.deepEqual(HC.cleanAdded([{ id: 'a.Stan', name: ' Stan ' }, { id: 'a.Stan', name: 'Stan 2' }, { id: 'x', name: 'Netflix' }, { name: 'No id' }, 'junk'], ['Netflix']),
+      [{ id: 'a.Stan', name: 'Stan' }]);
+    assert.deepEqual(HC.cleanAdded(undefined), []);
+  });
+
+  test('addableApps leaves out apps already on the row', () => {
+    const cat = HC.appCatalog(tv, 'HltnLnchr0.Halftone');
+    const left = HC.addableApps(cat, ['Live TV', 'YouTube', 'Stan'], (n) => HC.findInstalledApp(n, tv));
+    assert.deepEqual(left.map((a) => a.name), ['Prime Video', 'Spotify', 'Tubi']);
+  });
+
+  test('mergeSettings keeps added tiles in the row order', () => {
+    const known = { themes: ['moss'], patterns: ['dots'], apps: ['Netflix', 'YouTube'] };
+    const d = { theme: 'auto', pattern: 'dots', motion: 'calm', order: ['Netflix', 'YouTube'], hidden: [], show: {} };
+    const s = HC.mergeSettings(d, { added: [{ id: 'a.Stan', name: 'Stan' }], order: ['Stan', 'YouTube'], hidden: ['Stan', 'Gone'] }, known);
+    assert.deepEqual(s.order, ['Stan', 'YouTube', 'Netflix']);
+    assert.deepEqual(s.hidden, ['Stan']);
+    assert.deepEqual(HC.mergeSettings(d, {}, known).added, []);
+  });
+});

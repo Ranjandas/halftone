@@ -346,6 +346,58 @@ test.describe('opening apps on a TV', () => {
     await expect(page.locator('#toast')).toHaveText("Spotify isn't installed on this TV");
     expect(await page.evaluate(() => window.__launched)).toEqual([]);
   });
+
+  test('an installed app can be added as a tile, and opens by its id', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__launched = [];
+      window.tizen = { application: {
+        getAppsInfo: (ok) => ok([{ id: 'nflx.app', name: 'Netflix', show: true }, { id: '73iTZRTc34.Stan', name: 'Stan', show: true, iconPath: '/nope/stan.png' },
+          { id: '3KA0pm7a7V.TubiTV', name: 'Tubi - Free Movies ＆ TV', show: true }, { id: 'yL49PNFmjW.PromotionApp', name: 'Samsung Promotion', show: true }]),
+        launch: (id) => window.__launched.push(id),
+        getCurrentApplication: () => ({ appInfo: { id: 'HltnLnchr0.Halftone' } }),
+      } };
+    });
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-act="addApp"]').dispatchEvent('click');
+    await expect(page.locator('#addapp')).not.toHaveClass(/off/);
+    await expect(page.locator('[data-addapp]')).toHaveText(['Stan', 'Tubi']);
+    await page.locator('[data-addapp="0"]').dispatchEvent('click');
+    await expect(page.locator('#toast')).toHaveText('Stan added to your apps');
+    await expect(page.locator('[data-addapp]')).toHaveText(['Tubi']);
+    await press(page, 'Escape');
+    await expect(page.locator('#addapp')).toHaveClass(/off/);
+    await press(page, 'Escape');
+    const tile = page.locator('[data-tile="Stan"]');
+    await expect(tile).toHaveText('Stan');
+    await expect(tile.locator('.ico svg')).toHaveCount(1);     // the TV's icon didn't load, so the glyph stands in
+    await tile.dispatchEvent('click');
+    expect(await page.evaluate(() => window.__launched)).toEqual(['73iTZRTc34.Stan']);
+    await page.reload();
+    await expect(page.locator('[data-tile="Stan"]')).toHaveCount(1);
+  });
+});
+
+test('the web demo offers sample apps to add', async ({ page }) => {
+  await openApp(page);
+  await press(page, 's');
+  await page.locator('[data-act="addApp"]').dispatchEvent('click');
+  await expect(page.locator('[data-addapp]').first()).toBeVisible();
+  const names = await page.locator('[data-addapp]').allTextContents();
+  expect(names).toContain('Stan');
+  expect(names).not.toContain('Netflix');                      // already a tile
+});
+
+test('a long app row scrolls to keep the focused tile on screen', async ({ page }) => {
+  await openApp(page);
+  await press(page, 's');
+  await page.locator('[data-act="addApp"]').dispatchEvent('click');
+  for (let i = 0; i < 5; i++) await page.locator('[data-addapp="0"]').dispatchEvent('click');
+  await press(page, 'Escape', 2);
+  await page.locator('[data-act="settings"]').focus();
+  await page.evaluate(() => document.activeElement.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+  const box = await page.locator('[data-act="settings"]').boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(1920);
 });
 
 test.describe('live weather', () => {

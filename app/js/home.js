@@ -18,7 +18,9 @@ function renderHome(){
     <div class="flex justify-between px-1 text-[22px]"><span class="soft">${e}</span><span class="soft tnum">${Math.round(pr*100)}%</span></div>
     <div class="bar mx-1"><b style="width:${pr*100}%"></b></div></button>`).join('');
   const vis=st.order.filter(n=>!st.hidden.includes(n));
-  $('apps').innerHTML=vis.map(n=>{const k=APPS.findIndex(a=>a[0]===n);return `<button class="f glass tint rounded-[22px] w-[160px] h-[124px] flex flex-col items-center justify-center gap-3 text-[24px] ${moving===n?'moving':''}" style="color:var(--ink);${hue(k)}" data-app="${n}" data-tile="${n}"><span class="ico">${svg(APPS[k][1],40)}</span><span>${n}</span></button>`}).join('')
+  $('apps').innerHTML=vis.map((n,j)=>{const k=APPS.findIndex(a=>a[0]===n),icon=k<0?appIcon(n):'';
+    const glyph=`<span class="ico">${svg(k<0?'grid':APPS[k][1],40)}</span>`;
+    return `<button class="f glass tint rounded-[22px] w-[160px] h-[124px] flex flex-col items-center justify-center gap-3 text-[24px] ${moving===n?'moving':''}" style="color:var(--ink);${hue(k<0?j:k)}" data-app="${esc(n)}" data-tile="${esc(n)}">${icon?`<img src="${esc(icon)}" alt="" class="w-[44px] h-[44px] rounded-[10px] object-contain" onerror="this.outerHTML=this.dataset.g" data-g="${esc(glyph)}">`:glyph}<span class="truncate max-w-[140px]">${esc(n)}</span></button>`}).join('')
    +`<button class="f glass rounded-[22px] w-[150px] h-[124px] flex flex-col items-center justify-center gap-3 text-[24px]" style="color:var(--ink)" data-act="settings"><span class="ico">${svg('gear',40)}</span><span>Settings</span></button>`;
   $('inputs').innerHTML=INPUTS.map(([n,d],k)=>`<button class="f glass tint rounded-[24px] px-7 py-4 flex items-center gap-4 text-[24px]" style="color:var(--ink);${hue(k+2)}" data-app="${n}"><span class="ico">${svg('hdmi',34)}</span><span class="font-medium">${n}</span><span class="soft">${d}</span></button>`).join('');
 }
@@ -64,3 +66,7 @@ function pixelShift(){
   home.style.translate=p.x||p.y?`${p.x}px ${p.y}px`:'';
 }
 setInterval(()=>{shiftN++;pixelShift()},3*60e3);
+// the app row can grow past the screen edge once apps are added, so keep the focused tile in view
+$('apps').addEventListener('focusin',e=>{const row=$('apps'),t=e.target,pad=24;
+  if(t.offsetLeft-pad<row.scrollLeft)row.scrollLeft=t.offsetLeft-pad;
+  else if(t.offsetLeft+t.offsetWidth+pad>row.scrollLeft+row.clientWidth)row.scrollLeft=t.offsetLeft+t.offsetWidth+pad-row.clientWidth});

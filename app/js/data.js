@@ -10,6 +10,11 @@ const THEMES={
   nightpaper:{name:'Night paper',paper:'#25272b',ink:'#ebe5d8',c:['#5d7fa3','#b07b5b','#7da08f','#c9a55c','#8b6f99'],accent:'#d9b56a',dark:1}
 };
 const APPS=[['Live TV','tv'],['YouTube','play'],['Netflix','film'],['Prime Video','film'],['Disney+','star'],['Plex','grid'],['Spotify','music'],['Browser','globe']];
+/** What a TV's installed apps look like, for the web demo and tests (the TV itself answers getAppsInfo). */
+const SAMPLE_INSTALLED=[['org.tizen.tv-viewer','tv-viewer',0],['com.samsung.tv.cobalt-yt','Youtube'],['org.tizen.netflix-app','Netflix'],['org.tizen.primevideo','Prime Video'],
+  ['MCmYXNxgcu.DisneyPlus','Disney+'],['rJeHak5zRg.Spotify','Spotify - Music and Podcasts'],['org.tizen.next-browser','Browser'],['com.samsung.tv.aria-video','Apple TV'],
+  ['73iTZRTc34.Stan','Stan'],['mWK87Xghap.ABCiview','ABC iview'],['OyE7OuxlUi.SBSOnDemand','SBS On Demand'],['3KA0pm7a7V.TubiTV','Tubi - Free Movies ＆ TV'],
+  ['org.tizen.art-app','ArtApp'],['com.samsung.tv.gaminghub','GamingHub']].map(([id,name,show=1])=>({id,name,show:!!show,iconPath:''}));
 const INPUTS=[['HDMI 1','Game console'],['HDMI 2','Apple TV'],['HDMI 3','PC'],['USB','Media']];
 const S='fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
 const IC={
