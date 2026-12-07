@@ -19,7 +19,7 @@ Open work is tracked as [GitHub issues](https://github.com/Ranjandas/halftone/is
 - [x] Tizen `config.xml` and icon, so the app folder can be packaged as a `.wgt`
 - [x] GitHub Pages site with install guide, user guide and live demo
 - [x] CI for tests and Pages deployment
-- [x] Halftone's own permissions (application.launch, application.info, tv.inputdevice, internet)
+- [x] Halftone's own permissions (application.launch, application.info, tv.inputdevice, internet, filesystem.read and filesystem.write for USB backups)
 - [x] Release workflow: `Halftone.wgt` attached to each `v*` tag
 - [x] Installed end to end on the S90H: Developer Mode, Samsung certificate, signed build (v0.2.0)
 - [x] Wallpaper performance on the TV GPU: a cheaper TV render path keeps Flowing motion at 60 fps (v0.2.0)
@@ -35,3 +35,4 @@ Open work is tracked as [GitHub issues](https://github.com/Ranjandas/halftone/is
 - [x] Wind-down quiet hours and break reminder are settings; a session is defined and restarts after ambient mode or sleep (#19)
 - [x] Colour buttons can be remapped per profile, including to open an app (#20)
 - [x] Editable profiles: rename, picture, colour, Kids on or off, add and remove, and an optional Kids PIN (#18)
+- [x] Back up and restore all settings: USB drive on the TV, a file in a browser, or a web link (#22)

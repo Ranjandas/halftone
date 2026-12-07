@@ -586,3 +586,75 @@ test.describe('editable profiles', () => {
     await expect(page.locator('#toast')).toHaveText('Hi, You');
   });
 });
+
+test.describe('back up and restore', () => {
+  const theme = (page) => page.evaluate(() => document.getElementById('stage').style.getPropertyValue('--paper'));
+
+  test('download a backup in a browser and load it back after changes', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-theme="kraft"]').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('[data-bact="download"]').click()]);
+    expect(download.suggestedFilename()).toBe('halftone-settings.json');
+    const file = await download.path();
+    const saved = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+    expect(saved.kind).toBe('halftone-settings');
+    expect(saved.settings.data.you.theme).toBe('kraft');
+    await page.locator('[data-theme="moss"]').click();
+    expect(await theme(page)).toBe('#e8e6d5');
+    await page.locator('[data-bact="file"]').click();
+    await expect(page.locator('[data-bact="file"]')).toHaveText('Press OK again to replace all settings');
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-bact="file"]').click()]);
+    await chooser.setFiles(file);
+    await expect(page.locator('#toast')).toHaveText('Settings loaded: 3 profiles');
+    expect(await theme(page)).toBe('#dcc8a8');
+  });
+
+  test('load a backup from a web link', async ({ page }) => {
+    const backup = { kind: 'halftone-settings', version: 6, settings: { v: 6, cur: 'guest', ask: false, data: { guest: { theme: 'riso' } }, place: { name: 'Perth', lat: -31.95, lon: 115.86 } } };
+    await page.route('https://backup.example/h.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(backup) }));
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-bact="link"]').click();
+    await page.keyboard.type('https://backup.example/h.json');
+    await press(page, 'Enter');
+    await expect(page.locator('#toast')).toHaveText('Settings loaded: 3 profiles');
+    await expect(page.locator('#setFor')).toHaveText('for Guest');
+    await expect(page.locator('#wCity')).toHaveText('Perth');
+  });
+
+  test('something that is not a backup is refused', async ({ page }) => {
+    await page.route('https://backup.example/nope', (r) => r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: '<html>' }));
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-bact="link"]').click();
+    await page.keyboard.type('https://backup.example/nope');
+    await press(page, 'Enter');
+    await expect(page.locator('#toast')).toHaveText("That file isn't a Halftone backup.");
+  });
+
+  test('on a TV, save to and load from a USB drive', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__files = {};
+      window.tizen = { filesystem: {
+        listStorages: (ok) => ok([{ label: 'internal0', type: 'INTERNAL', state: 'MOUNTED' }, { label: 'removable_sda1', type: 'EXTERNAL', state: 'MOUNTED' }]),
+        openFile: (path, mode) => {
+          if (mode === 'r' && !(path in window.__files)) throw new Error('NotFoundError');
+          return { writeString: (t) => { window.__files[path] = t; }, readString: () => window.__files[path], close: () => {} };
+        },
+      } };
+    });
+    await openApp(page);
+    await press(page, 's');
+    await expect(page.locator('[data-bact="download"]')).toHaveCount(0);
+    await page.locator('[data-theme="kraft"]').click();
+    await page.locator('[data-bact="usbSave"]').click();
+    await expect(page.locator('#toast')).toHaveText('Saved halftone-settings.json to the USB drive');
+    expect(Object.keys(await page.evaluate(() => window.__files))).toEqual(['removable_sda1/halftone-settings.json']);
+    await page.locator('[data-theme="moss"]').click();
+    await page.locator('[data-bact="usbLoad"]').click();
+    await page.locator('[data-bact="usbLoad"]').click();
+    await expect(page.locator('#toast')).toHaveText('Settings loaded: 3 profiles');
+    expect(await theme(page)).toBe('#dcc8a8');
+  });
+});

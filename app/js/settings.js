@@ -13,7 +13,7 @@ function renderDayThemes(){
 
 function renderSettings(){
   $('setFor').textContent='for '+profile(store.cur).name;
-  renderProfiles();
+  renderProfiles();renderBackup();
   const dayBands=DAYPART.map(p=>THEMES[st.dayThemes[p[3]]]).map(t=>`<span style="flex:1;background:${t.paper}"><span style="display:block;margin:18px auto;width:34px;height:34px;border-radius:50%;background:${t.c[0]}"></span></span>`).join('');
   renderDayThemes();
   $('themes').innerHTML=`<button class="f rounded-[22px] p-3 flex flex-col gap-3 text-left ${st.theme==='auto'?'glass':''}" style="color:var(--ink)" data-theme="auto" aria-pressed="${st.theme==='auto'}"><div class="sw flex">${dayBands}</div><div class="px-2 text-[24px]">Follows the day</div></button>`
