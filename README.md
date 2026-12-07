@@ -17,7 +17,7 @@ A calm, colour e-paper style launcher for Samsung Tizen TVs, built for the S90H.
 | `site/` | The GitHub Pages website: home, install guide, user guide |
 | `test/unit/` | Unit tests for `app/core.js` (Node's built-in test runner) |
 | `test/e2e/` | Browser tests that drive the launcher with remote keys, plus site checks (Playwright) |
-| `scripts/` | `serve.js` (local static server) and `build-site.js` (builds `dist/` for Pages) |
+| `scripts/` | `serve.js` (local static server), `build-site.js` (builds `dist/` for Pages), `package-wgt.js` (unsigned `.wgt`), `deploy.js` (build, sign, install and launch on a TV), `diag-server.js` and `tv-diag.js` (diagnostics on a retail TV) |
 
 ## Develop
 
@@ -45,10 +45,10 @@ Set `PW_CHANNEL=chrome` to run the browser tests in an installed Chrome. CI runs
 See the [install guide](https://ranjandas.github.io/halftone/install.html). In short: turn on Developer Mode on the TV, create a Samsung certificate in Tizen Studio, then:
 
 ```sh
-npm run build:css
-tizen package -t wgt -s halftone -- app
-tizen install -n Halftone.wgt -t YOUR_TV_NAME -- app
+TV_HOST=192.168.1.50 TIZEN_PROFILE=halftone npm run deploy
 ```
+
+That builds the CSS, signs with your certificate profile, installs and launches. Add `-- --release v0.2.0` to install a release instead, or `-- --dry-run` to see the commands. When something only goes wrong on the TV, see [docs/debugging-on-tv.md](docs/debugging-on-tv.md) for the diagnostics server (`npm run diag`).
 
 ## Publishing the site
 

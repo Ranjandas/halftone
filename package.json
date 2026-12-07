@@ -10,7 +10,9 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"test/unit/*.test.js\"",
     "test:e2e": "playwright test",
-    "package": "node scripts/package-wgt.js"
+    "package": "node scripts/package-wgt.js",
+    "deploy": "node scripts/deploy.js",
+    "diag": "node scripts/diag-server.js"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
