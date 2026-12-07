@@ -102,7 +102,7 @@
     const s = { ...defaults, ...v, show: { ...defaults.show, ...(v.show || {}) } };
     if (s.theme !== 'auto' && !known.themes.includes(s.theme)) s.theme = 'auto';
     if (!known.patterns.includes(s.pattern)) s.pattern = defaults.pattern;
-    if (!['still', 'calm', 'eink'].includes(s.motion)) s.motion = 'calm';
+    if (!['still', 'calm', 'eink'].includes(s.motion)) s.motion = defaults.motion || 'calm';
     const order = Array.isArray(s.order) ? s.order : [];
     s.order = [...order.filter((n) => known.apps.includes(n)), ...known.apps.filter((n) => !order.includes(n))];
     s.hidden = (Array.isArray(s.hidden) ? s.hidden : []).filter((n) => known.apps.includes(n));
@@ -155,6 +155,9 @@
     let off = offset;
     if (base + bottom - off > viewport - margin) off = base + bottom - (viewport - margin);
     if (base + top - off < margin) off = Math.max(0, base + top - margin);
+    // Anything that fits on the first screen shows the first screen, so moving back up always
+    // returns to the very top (the clock and header above the first focusable item).
+    if (base + bottom <= viewport - margin) off = 0;
     return off;
   }
 

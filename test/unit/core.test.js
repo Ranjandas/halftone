@@ -130,7 +130,13 @@ test('scrollOffset keeps the focused item inside the safe area', () => {
   assert.equal(HC.scrollOffset({ top: 100, bottom: 300, base: 0, offset: 0 }), 0);
   assert.equal(HC.scrollOffset({ top: 1000, bottom: 1200, base: 0, offset: 0 }), 210);
   assert.equal(HC.scrollOffset({ top: 50, bottom: 150, base: 0, offset: 300 }), 0);
-  assert.equal(HC.scrollOffset({ top: 500, bottom: 600, base: 0, offset: 450 }), 410);
+  assert.equal(HC.scrollOffset({ top: 1000, bottom: 1100, base: 0, offset: 900 }), 900);
+});
+
+test('scrollOffset returns to the very top for anything on the first screen', () => {
+  // the first focusable item sits below the clock: moving back up to it shows the top, not just the item
+  assert.equal(HC.scrollOffset({ top: 500, bottom: 600, base: 0, offset: 450 }), 0);
+  assert.equal(HC.scrollOffset({ top: 480, bottom: 560, base: 56, offset: 300 }), 0);
 });
 
 test('ambientNudge stays within range', () => {

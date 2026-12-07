@@ -1,6 +1,6 @@
 {
   "name": "halftone",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A calm, colour e-paper style launcher for Samsung Tizen TVs",
   "scripts": {

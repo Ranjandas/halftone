@@ -14,13 +14,14 @@
    PICTURE slow ink blooms printed through a dot screen, drifting or refreshing in e-ink steps
    COLOUR  one paper + one ink + five muted process inks per theme; focus = inverted ink block
    LAYOUT  1920x1080 stage scaled to fit, 5% safe area: time left, weather right, rows at bottom */
+html{--fibre-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .44 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtree,system-ui,sans-serif}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--paper);color:var(--ink);transition:background .6s,color .6s}
 .serif{font-family:Literata,Georgia,serif}
 #wp{position:absolute;inset:0;overflow:hidden}
 #inks{position:absolute;inset:-400px;transform:rotate(var(--rot,15deg));filter:saturate(var(--sat,.85));-webkit-mask:var(--pm);mask:var(--pm)}
 #inks .b{margin:400px 0 0 400px}
-.pv{height:64px;border-radius:12px;background:var(--paper);border:2px solid var(--rule);overflow:hidden;position:relative}
+.pv{box-sizing:border-box;width:100%;align-self:stretch;height:64px;border-radius:12px;background:var(--paper);border:2px solid var(--rule);overflow:hidden;position:relative}
 .pv i{position:absolute;inset:-30px;transform:rotate(var(--rot));background:linear-gradient(120deg,var(--c1),var(--c2) 50%,var(--c3));-webkit-mask:var(--pm);mask:var(--pm)}
 .b{position:absolute;width:1000px;height:1000px;border-radius:50%;filter:blur(70px);opacity:var(--bo,.75);will-change:transform;transition:background 1s;
   animation:var(--an) calc(var(--d) * var(--spd,1)) var(--ease,ease-in-out) infinite alternate}
@@ -30,8 +31,22 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 @keyframes f4{0%{transform:translate(1000px,700px) scale(1.2) rotate(0)}100%{transform:translate(200px,-200px) scale(.8) rotate(90deg)}}
 @keyframes f5{0%{transform:translate(600px,100px) scale(.6)}100%{transform:translate(1100px,350px) scale(1.1)}}
 .still .b{animation-play-state:paused}
+/* TV render path. Measured on an S90H (Chromium 130, armv7), Flowing motion ran at ~6 fps on the desktop path:
+   - masking, filtering or blending over the moving blobs re-rasterises the whole 2.7k sheet every frame, so on the
+     TV the dot screen is a still paper layer with holes (#scr, mask-composite) laid over the inks, the paper fibre
+     is printed onto that layer instead of multiplied over everything, and the 70px blurring and saturation filters are dropped;
+   - the GPU is fill-rate bound, so the five blobs are a little smaller (820px).
+   Result: 58-60 fps with Flowing motion. The web demo keeps the original path. */
+#scr{display:none}
+.tv #scr{display:block;position:absolute;inset:-400px;transform:rotate(var(--rot,15deg));pointer-events:none;background:var(--fibre-img),var(--paper);background-blend-mode:multiply;
+  -webkit-mask:linear-gradient(#000 0 0),var(--pm);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0),var(--pm);mask-composite:exclude}
+.tv .smooth #scr,.tv #fibre{display:none}
+.tv #inks{filter:none;-webkit-mask:none;mask:none}
+.tv .b{filter:none;width:820px;height:820px;--fade:74%}
+/* a filter on the moving wallpaper would re-rasterise it every frame too; tint it with a still layer instead */
+.tv .warm #wp{filter:none}.tv .warm #wp::after{content:"";position:absolute;inset:0;background:rgba(110,62,18,.16)}
 /* halftone screen: paper-coloured sheet with round holes; the inks show through as dots */
-#fibre{position:absolute;inset:0;opacity:var(--fo,.5);mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .44 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#fibre{position:absolute;inset:0;opacity:var(--fo,.5);mix-blend-mode:multiply;background-image:var(--fibre-img)}
 #wash{position:absolute;inset:0;background:radial-gradient(ellipse 900px 640px at 18% 26%,var(--paper) 0%,transparent 70%),linear-gradient(0deg,var(--paper) 0%,transparent 30%);opacity:.8}
 #flash{position:absolute;inset:0;background:var(--ink);opacity:0;pointer-events:none;z-index:50}
 #flash.go{animation:flash .45s steps(3)}@keyframes flash{0%{opacity:0}33%{opacity:.9}66%{opacity:.15;background:var(--paper)}100%{opacity:0}}
@@ -62,7 +77,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 #toast{transition:opacity .2s steps(2)}#toast.off{opacity:0}
 @media (prefers-reduced-motion:reduce){.b{animation-play-state:paused}.f{transition:none}}
 /* ---- v4: posters, ambient, profiles, move mode, scrolling ---- */
-#home,#panel{transition:transform .3s steps(3)}
+/* scrolling glides; the E-ink steps motion setting keeps the stepped page turn */
+#home,#panel{transition:transform .32s cubic-bezier(.2,.7,.25,1);will-change:transform}
+.eink #home,.eink #panel{transition:transform .3s steps(3)}
 #home{position:absolute;left:0;top:0;width:1920px;min-height:1080px;box-sizing:border-box;padding:64px 104px 72px;display:flex;flex-direction:column;gap:28px}
 @keyframes rain{to{-webkit-mask-position:0 56px;mask-position:0 56px}}
 .rule{border-bottom:2px solid var(--rule)}
@@ -81,7 +98,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 </head>
 <body>
 <div id="stage">
-  <div id="wp"><div id="inks"><div class="b" style="--an:f1;--d:34s;background:radial-gradient(circle,var(--c1),transparent 65%)"></div><div class="b" style="--an:f2;--d:41s;background:radial-gradient(circle,var(--c2),transparent 65%)"></div><div class="b" style="--an:f3;--d:47s;background:radial-gradient(circle,var(--c3),transparent 65%)"></div><div class="b" style="--an:f4;--d:53s;background:radial-gradient(circle,var(--c4),transparent 65%)"></div><div class="b" style="--an:f5;--d:29s;background:radial-gradient(circle,var(--c5),transparent 65%)"></div></div><div id="wash"></div><div id="fibre"></div></div>
+  <div id="wp"><div id="inks"><div class="b" style="--an:f1;--d:34s;background:radial-gradient(circle,var(--c1),transparent var(--fade,65%))"></div><div class="b" style="--an:f2;--d:41s;background:radial-gradient(circle,var(--c2),transparent var(--fade,65%))"></div><div class="b" style="--an:f3;--d:47s;background:radial-gradient(circle,var(--c3),transparent var(--fade,65%))"></div><div class="b" style="--an:f4;--d:53s;background:radial-gradient(circle,var(--c4),transparent var(--fade,65%))"></div><div class="b" style="--an:f5;--d:29s;background:radial-gradient(circle,var(--c5),transparent var(--fade,65%))"></div></div><div id="scr"></div><div id="wash"></div><div id="fibre"></div></div>
 
   <!-- HOME (scrolls with focus, like a TV launcher) -->
   <main id="home" data-scroll data-base="0">
@@ -231,6 +248,9 @@ const PATTERNS={
 PATTERNS.weather={name:'Weather',r:0,m:()=>''};
 
 // ---- profiles + settings, saved per profile ----
+// TVs get a cheaper wallpaper render path (see .tv in the styles)
+const ON_TV=/SMART-TV|Tizen/i.test(navigator.userAgent)||typeof tizen!=='undefined';
+if(ON_TV)document.documentElement.classList.add('tv');
 const DEF=()=>({theme:'auto',motion:'calm',pattern:'dots',psize:'fine',h24:false,unit:'C',city:'Melbourne',ambient:'5',wind:true,order:APPS.map(a=>a[0]),hidden:[],show:Object.fromEntries(SECS.map(s=>[s[0],true]))});
 const KIDS=()=>({...DEF(),theme:'riso',pattern:'ripple',hidden:['Browser','Plex','Live TV'],show:{...DEF().show,weather:false,inputs:false,edition:false}});
 let store={cur:'you',ask:false,data:{}};
@@ -241,7 +261,9 @@ let st=load(store.cur);
 const save=()=>{store.data[store.cur]=st;try{localStorage.setItem('tvl.v4',JSON.stringify(store))}catch(e){}};
 const prev={hour:null,late:false};   // preview overrides, never saved
 
-const fit=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`scale(${k}) translate(-50%,-50%)`;stage.dataset.k=k};
+// clientWidth/Height, not innerWidth/Height: on the TV the layout viewport grows to fit overflowing content
+// (innerWidth read 2400 on an S90H), which scaled the stage 1.5x past the screen edges.
+const fit=()=>{const de=document.documentElement,k=Math.min((de.clientWidth||innerWidth)/1920,(de.clientHeight||innerHeight)/1080);stage.style.transform=`scale(${k}) translate(-50%,-50%)`;stage.dataset.k=k};
 addEventListener('resize',fit);fit();
 
 const now=()=>{const d=new Date();if(prev.hour!==null)d.setHours(prev.hour,d.getMinutes());return d};
@@ -258,8 +280,9 @@ function apply(){
   r.setProperty('--bo',t.dark?'.55':'.8');r.setProperty('--fo',t.dark?'.25':'.55');
   const [pk,rot]=HC.resolvePattern(st.pattern,wx().i,PATTERNS[st.pattern].r),P=PATTERNS[pk];
   r.setProperty('--pm',P.m(st.psize==='coarse'?14:8));r.setProperty('--rot',rot+'deg');
-  $('inks').style.animation=st.pattern==='weather'&&pk==='lines'&&st.motion!=='still'?'rain 1.6s steps(4) infinite':'';
-  $('wp').classList.toggle('still',st.motion==='still');
+  $('inks').style.animation=$('scr').style.animation=st.pattern==='weather'&&pk==='lines'&&st.motion!=='still'?'rain 1.6s steps(4) infinite':'';
+  $('wp').classList.toggle('smooth',pk==='none');
+  $('wp').classList.toggle('still',st.motion==='still');stage.classList.toggle('eink',st.motion==='eink');
   r.setProperty('--ease',st.motion==='eink'?'steps(14,jump-none)':'ease-in-out');r.setProperty('--spd',st.motion==='eink'?'.7':'1');
   document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('hide',!st.show[el.dataset.sec]));
   tick();weather();
