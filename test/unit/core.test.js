@@ -358,3 +358,44 @@ test.describe('live weather', () => {
     assert.equal(mel.place, undefined);
   });
 });
+
+test.describe('calendar line', () => {
+  const ics = (...events) => ['BEGIN:VCALENDAR', ...events.flatMap((e) => ['BEGIN:VEVENT', ...e, 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n');
+
+  test('parseIcs reads titles, times, all-day events and folded lines', () => {
+    const ev = HC.parseIcs(ics(
+      ['DTSTART;TZID=Australia/Melbourne:20261207T183000', 'SUMMARY:Dinner with Sam\\, Alex'],
+      ['DTSTART;VALUE=DATE:20261207', 'SUMMARY:Bin', '  night'],
+      ['DTSTART:20261207T020000Z', 'SUMMARY:Call', 'RRULE:FREQ=WEEKLY'],
+    ));
+    assert.equal(ev.length, 3);
+    assert.deepEqual(ev[0], { title: 'Dinner with Sam, Alex', repeats: false, y: 2026, mo: 12, d: 7, allDay: false, h: 18, mi: 30, utc: false });
+    assert.equal(ev[1].title, 'Bin night'); assert.equal(ev[1].allDay, true);
+    assert.equal(ev[2].utc, true); assert.equal(ev[2].repeats, true);
+  });
+
+  test('calendarLine picks the next event today, then an all-day one', () => {
+    const ev = HC.parseIcs(ics(
+      ['DTSTART:20261207T183000', 'SUMMARY:Dinner'], ['DTSTART:20261207T090000', 'SUMMARY:Breakfast'],
+      ['DTSTART;VALUE=DATE:20261207', 'SUMMARY:Bin night'], ['DTSTART:20261208T090000', 'SUMMARY:Tomorrow'],
+      ['DTSTART:20261207T120000', 'SUMMARY:Weekly', 'RRULE:FREQ=WEEKLY'],
+    ));
+    assert.equal(HC.calendarLine(ev, new Date(2026, 11, 7, 8, 0), false), '9:00 am · Breakfast');
+    assert.equal(HC.calendarLine(ev, new Date(2026, 11, 7, 9, 10), false), '9:00 am · Breakfast');   // just started
+    assert.equal(HC.calendarLine(ev, new Date(2026, 11, 7, 10, 0), true), '18:30 · Dinner');
+    assert.equal(HC.calendarLine(ev, new Date(2026, 11, 7, 20, 0), false), 'Today · Bin night');
+    assert.equal(HC.calendarLine(ev, new Date(2026, 11, 9, 8, 0), false), '');
+  });
+
+  test('long titles are shortened', () => {
+    const ev = HC.parseIcs(ics(['DTSTART;VALUE=DATE:20261207', 'SUMMARY:A very long event title that goes on and on']));
+    assert.equal(HC.calendarLine(ev, new Date(2026, 11, 7, 8), false), 'Today · A very long event title tha…');
+  });
+
+  test('calendarUrl accepts web and webcal links only', () => {
+    assert.equal(HC.calendarUrl(' webcal://x.example/a.ics '), 'https://x.example/a.ics');
+    assert.equal(HC.calendarUrl('https://x.example/a.ics'), 'https://x.example/a.ics');
+    assert.equal(HC.calendarUrl('javascript:alert(1)'), '');
+    assert.equal(HC.calendarUrl('my calendar'), '');
+  });
+});

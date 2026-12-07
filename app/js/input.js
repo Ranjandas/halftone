@@ -15,6 +15,10 @@ function act(b){
   else if(d.act==='placeDetect')detectPlace();
   else if(d.act==='placeClose')show('settings','[data-act=place]');
   else if(d.place)pickPlace(+d.place);
+  else if(d.act==='cal')show('calp','#calQ');
+  else if(d.act==='calSave')saveCalendar();
+  else if(d.act==='calRemove'){setCalendar('');toast('Calendar line removed');show('settings','[data-act=cal]')}
+  else if(d.act==='calCancel')show('settings','[data-act=cal]');
   else if(d.act==='unhide'){st.hidden=[];rerender('[data-pref=motion]')}
   else if(d.act==='reset'){st=store.cur==='kids'?KIDS():DEF();flash();rerender('[data-act=reset]')}
   else if(d.prof)switchProfile(d.prof);
@@ -28,6 +32,14 @@ function act(b){
 stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.focus({preventScroll:true});act(b)});
 // hovering moves focus, except away from a text field someone is typing in
 stage.addEventListener('mouseover',e=>{const b=e.target.closest('.f');if(b&&!moving&&document.activeElement!==b&&document.activeElement?.tagName!=='INPUT')b.focus({preventScroll:true})});
+
+function saveCalendar(){
+  const raw=$('calQ').value.trim();
+  if(!raw){setCalendar('');show('settings','[data-act=cal]');return}
+  const url=HC.calendarUrl(raw);
+  if(!url){$('calMsg').textContent='That doesn\'t look like a web link. It should start with https:// or webcal://';return}
+  setCalendar(url);toast('Calendar line saved');show('settings','[data-act=cal]');
+}
 
 // ---- spatial navigation + keep focus in view ----
 // the stage never scrolls natively (rows scroll by transform); typing in a field would otherwise scroll it
@@ -57,7 +69,7 @@ document.addEventListener('keydown',e=>{
   // OK or the keyboard's Done (65376) to search, Up and Down to leave it, Right at the end of the text, and Back
   const field=e.target&&e.target.tagName==='INPUT'?e.target:null;
   if(field){
-    if(k==='Enter'||c===65376){e.preventDefault();searchPlaces();return}
+    if(k==='Enter'||c===65376){e.preventDefault();field.id==='calQ'?saveCalendar():searchPlaces();return}
     const atEnd=field.selectionStart===field.value.length;
     if(!(dir==='u'||dir==='d'||(dir==='r'&&atEnd)||k==='Escape'||c===10009))return;
   }
@@ -67,7 +79,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;held=false;
     if(cur?.dataset?.tile){holdT=setTimeout(()=>{held=true;holdT=null;startMove(cur.dataset.tile)},550)}else if(cur?.closest?.('#stage'))act(cur);return}
   if((k==='m'||k==='M')&&cur?.dataset?.tile){e.preventDefault();startMove(cur.dataset.tile);return}
-  if(k==='Escape'||k==='Backspace'||c===10009){e.preventDefault();if(layer==='place')show('settings','[data-act=place]');else if(layer!=='home')show('home','[data-act=settings]');return}
+  if(k==='Escape'||k==='Backspace'||c===10009){e.preventDefault();if(layer==='place')show('settings','[data-act=place]');else if(layer==='calp')show('settings','[data-act=cal]');else if(layer!=='home')show('home','[data-act=settings]');return}
   if(k==='s'||k==='S'||c===10133){e.preventDefault();layer==='settings'?show('home','[data-act=settings]'):show('settings','[data-theme][aria-pressed=true]');return}
   if(!a)return;
   if(a.type==='red'){st.theme=HC.cycle(['auto',...KNOWN.themes],st.theme);save();flash();apply();toast('Theme: '+(st.theme==='auto'?'Follows the day':THEMES[st.theme].name))}

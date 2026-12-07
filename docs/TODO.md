@@ -31,3 +31,4 @@ Open work is tracked as [GitHub issues](https://github.com/Ranjandas/halftone/is
 - [x] Live weather card: Open-Meteo forecast, place search or detect, 30-minute refresh, cached with a calm offline state (#13)
 - [x] Weather wallpaper follows live conditions, with night variants and a gentle fade between them (#14)
 - [x] Follows the day switches at the real sunrise and sunset, with a theme per part of the day (#15)
+- [x] Morning edition: real sunset, 159 words, and an optional calendar line from a private iCal link (#16)

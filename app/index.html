@@ -19,7 +19,7 @@
     <header data-sec="edition" class="rule flex items-end justify-between gap-10 pb-4 text-[24px]">
       <div class="flex items-baseline gap-5"><span class="serif italic text-[34px]">The Living Room</span><span class="soft" id="edNo">Edition No. 340</span></div>
       <div class="text-center flex-1"><span class="soft">Word of the day </span><span class="serif italic text-[28px]" id="wotd">apricity</span><span class="soft" id="wotdM"></span></div>
-      <div class="soft" id="sunset">Sunset 8:41 pm</div>
+      <div class="soft flex gap-6 whitespace-nowrap"><span id="cal"></span><span id="sunset"></span></div>
     </header>
 
     <div class="flex justify-between items-start gap-16">
@@ -109,6 +109,21 @@
     </div>
   </div>
 
+<!-- CALENDAR LINK -->
+  <div id="calp" class="ov off" style="background:var(--dim)">
+    <div class="glass absolute left-[360px] top-[160px] rounded-[32px] w-[1200px] p-12 flex flex-col gap-7" style="background:var(--paper)">
+      <h1 class="serif text-[56px] font-normal m-0">Calendar line</h1>
+      <p class="soft text-[26px] m-0">Shows today's next event in the morning edition. Paste a private iCal link, such as Google Calendar's <em>Secret address in iCal format</em>. Repeating events aren't shown yet.</p>
+      <input id="calQ" class="f glass rounded-full px-8 py-4 text-[26px]" style="color:var(--ink);background:var(--card)" placeholder="https://… .ics" autocomplete="off" spellcheck="false">
+      <p id="calMsg" class="soft text-[24px] m-0 min-h-[32px]"></p>
+      <div class="flex gap-4 justify-end">
+        <button class="f glass rounded-full px-8 py-4 text-[26px]" style="color:var(--ink)" data-act="calRemove">Remove</button>
+        <button class="f glass rounded-full px-8 py-4 text-[26px]" style="color:var(--ink)" data-act="calCancel">Cancel</button>
+        <button class="f rounded-full px-9 py-4 text-[26px] font-medium" style="background:var(--ink);color:var(--paper)" data-act="calSave">Save</button>
+      </div>
+    </div>
+  </div>
+
   <!-- AMBIENT (burn-in safe) -->
   <div id="amb" class="ov off" style="background:color-mix(in srgb,var(--paper) 35%,transparent)">
     <div class="clk absolute left-[560px] top-[300px] flex flex-col gap-4" id="ambClk">
@@ -125,8 +140,10 @@
 
 <script src="./js/base.js"></script>
 <script src="./js/data.js"></script>
+<script src="./js/words.js"></script>
 <script src="./js/storage.js"></script>
 <script src="./js/weather.js"></script>
+<script src="./js/calendar.js"></script>
 <script src="./js/wallpaper.js"></script>
 <script src="./js/home.js"></script>
 <script src="./js/settings.js"></script>

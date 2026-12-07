@@ -33,7 +33,7 @@ function tick(){
   const late=HC.isLongSession(s,st.wind);$('sessChip').classList.toggle('late',late);$('sessLbl').textContent=late?'Time for a break?':'Watching for';
   stage.classList.toggle('warm',HC.isQuietHour(h,st.wind));
   const doy=HC.dayOfYear(d),w=HC.wordOfTheDay(d,WORDS);
-  $('edNo').textContent='Edition No. '+doy;$('wotd').textContent=w[0];$('wotdM').textContent=', '+w[1];$('sunset').textContent=wx().sunset[0]?'Sunset '+HC.formatLocalTime(wx().sunset[0],st.h24):'';
+  $('edNo').textContent='Edition No. '+doy;$('wotd').textContent=w[0];$('wotdM').textContent=', '+w[1];$('cal').textContent=calLine();$('sunset').textContent=wx().sunset[0]?'Sunset '+HC.formatLocalTime(wx().sunset[0],st.h24):'';
   $('aTime').innerHTML=hh+'<span class="colon">:</span>'+m+`<span class="text-[60px] soft">${ap}</span>`;$('aDate').textContent=ds;
   if(themeKey()!==shown){flash();apply();return}
   if(lastMin!==undefined&&lastMin!==m){if(st.motion==='eink'||ambOn)flash();if(ambOn)shift()}

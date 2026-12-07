@@ -418,3 +418,45 @@ test.describe('weather wallpaper', () => {
     await expect.poll(() => page.evaluate(() => document.getElementById('inks').style.opacity)).toBe('');
   });
 });
+
+test.describe('morning edition', () => {
+  const ics = () => {
+    const d = new Date();
+    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    return ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', `DTSTART:${ymd}T235800`, 'SUMMARY:Late call', 'END:VEVENT',
+      'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${ymd}`, 'SUMMARY:Bin night', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  };
+
+  test('a private iCal link adds today\'s next event', async ({ page }) => {
+    await page.route('https://calendar.example/private.ics', (r) => r.fulfill({ status: 200, contentType: 'text/calendar', headers: { 'Access-Control-Allow-Origin': '*' }, body: ics() }));
+    await openApp(page);
+    await expect(page.locator('#cal')).toHaveText('');
+    await press(page, 's');
+    await page.locator('[data-act="cal"]').click();
+    await expect(page.locator('#calQ')).toBeFocused();
+    await page.keyboard.type('webcal://calendar.example/private.ics');
+    await press(page, 'Enter');
+    await expect(page.locator('#toast')).toHaveText('Calendar line saved');
+    await expect(page.locator('#cal')).toHaveText('11:58 pm · Late call');
+    await expect(page.locator('[data-act="cal"]')).toHaveText('Linked · Change');
+    await page.reload();
+    await expect(page.locator('#cal')).toHaveText('11:58 pm · Late call');
+  });
+
+  test('a calendar link must be a web link', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-act="cal"]').click();
+    await page.keyboard.type('my calendar');
+    await press(page, 'Enter');
+    await expect(page.locator('#calMsg')).toContainText('https://');
+    await press(page, 'Escape');
+    await expect(page.locator('#settings')).not.toHaveClass(/off/);
+  });
+
+  test('there are words for most of a year', async ({ page }) => {
+    await openApp(page);
+    expect(await page.evaluate(() => WORDS.length)).toBeGreaterThanOrEqual(150);
+    expect(await page.evaluate(() => new Set(WORDS.map((w) => w[0])).size)).toBe(await page.evaluate(() => WORDS.length));
+  });
+});

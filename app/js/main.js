@@ -2,5 +2,5 @@
    Classic script: top-level names are shared with the other app/js files, which index.html loads in order. */
 'use strict';
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=svg(el.dataset.icon,30)});
-apply();renderHome();idle();refreshWeather(false);
+apply();renderHome();idle();refreshWeather(false);refreshCalendar(false);
 if(store.ask)show('who',`[data-prof=${store.cur}]`);else setTimeout(()=>show('home','[data-app]'),50);
