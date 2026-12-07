@@ -6,9 +6,13 @@
 <title>Halftone</title>
 <link rel="stylesheet" href="./tailwind.css">
 <script src="./core.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,300;7..72,400;7..72,500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="./fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* typefaces ship in the app (fonts/, SIL Open Font License), so the TV paints them offline on first run.
+   Latin subsets of the variable fonts: Literata wght 300-500 with optical sizes, Figtree wght 400-600. */
+@font-face{font-family:Literata;font-style:normal;font-weight:300 500;font-display:block;src:url(./fonts/literata.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-style:normal;font-weight:400 600;font-display:block;src:url(./fonts/figtree.woff2) format("woff2")}
 /* VOICE   quiet and restful, like a printed page left on the coffee table
    IDEA    a sheet of colour e-paper (Kaleido-style): matte stock, muted inks, a halftone screen
    PICTURE slow ink blooms printed through a dot screen, drifting or refreshing in e-ink steps

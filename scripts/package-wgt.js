@@ -7,10 +7,19 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const app = path.join(root, 'app');
-const FILES = ['config.xml', 'index.html', 'core.js', 'tailwind.css', 'icon.png'];
+const REQUIRED = ['config.xml', 'index.html', 'core.js', 'tailwind.css', 'icon.png'];
+
+/** Every file under app/ (relative paths, no dotfiles): the .wgt ships the whole folder. */
+function appFiles(dir = app, prefix = '') {
+  return fs.readdirSync(dir, { withFileTypes: true })
+    .filter((e) => !e.name.startsWith('.'))
+    .flatMap((e) => (e.isDirectory() ? appFiles(path.join(dir, e.name), prefix + e.name + '/') : [prefix + e.name]))
+    .sort();
+}
+const FILES = appFiles();
 
 function packageWgt(outDir = path.join(root, 'build')) {
-  for (const f of FILES) {
+  for (const f of REQUIRED) {
     if (!fs.existsSync(path.join(app, f))) throw new Error(`Missing app/${f}. Run "npm run build:css" first.`);
   }
   const version = require(path.join(root, 'package.json')).version;
@@ -20,11 +29,11 @@ function packageWgt(outDir = path.join(root, 'build')) {
   fs.mkdirSync(outDir, { recursive: true });
   const out = path.join(outDir, 'Halftone.wgt');
   fs.rmSync(out, { force: true });
-  execFileSync('zip', ['-X', '-q', out, ...FILES], { cwd: app });
+  execFileSync('zip', ['-X', '-q', out, ...appFiles()], { cwd: app });
   return out;
 }
 
-module.exports = { packageWgt, FILES };
+module.exports = { packageWgt, appFiles, FILES };
 
 if (require.main === module) {
   const out = packageWgt(process.argv[2] && path.resolve(process.argv[2]));

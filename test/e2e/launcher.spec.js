@@ -13,6 +13,18 @@ test.describe('home screen', () => {
     expect(errors).toEqual([]);
   });
 
+  test('uses the bundled typefaces without the internet', async ({ page }) => {
+    const external = [];
+    page.on('request', (r) => { if (!/^http:\/\/localhost/.test(r.url())) external.push(r.url()); });
+    await openApp(page);
+    const loaded = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, ''));
+    });
+    expect(loaded).toEqual(expect.arrayContaining(['Literata', 'Figtree']));
+    expect(external).toEqual([]);
+  });
+
   test('starts on the first continue-watching card', async ({ page }) => {
     await openApp(page);
     expect((await focused(page)).app).toBe('The Long Tide');
