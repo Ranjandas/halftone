@@ -564,14 +564,36 @@
   }
 
   /**
+   * Known app ids on Samsung TVs for the default tiles, best first. Live TV is a hidden system app, and some
+   * apps have a second "-dummy" entry or a launcher alias, so a name search alone picks the wrong one.
+   */
+  const KNOWN_APPS = {
+    livetv: ['org.tizen.tv-viewer'],
+    youtube: ['com.samsung.tv.cobalt-yt', '9Ur5IzDKqV.TizenYouTube'],
+    netflix: ['org.tizen.netflix-app', '3201907018807'],
+    primevideo: ['org.tizen.primevideo', '3201910019365'],
+    disneyplus: ['MCmYXNxgcu.DisneyPlus', '3201901017640'],
+    spotify: ['rJeHak5zRg.Spotify', '3201606009684'],
+    browser: ['org.tizen.next-browser', 'org.tizen.browser'],
+    appletv: ['com.samsung.tv.aria-video'],
+  };
+
+  /** Stand-in entries that share a real app's name but don't open it. */
+  const isStandIn = (id) => /-dummy$/.test(id);
+
+  /**
    * Find the installed TV app for a tile name in the list from tizen.application.getAppsInfo().
-   * Prefers an exact name match, then a name that contains the tile name. Hidden system apps are skipped.
+   * Known ids come first (they may be hidden system apps, like Live TV); then an exact name match, then a
+   * name that contains the tile name. Other hidden apps and stand-in entries are skipped.
    * Returns the app id, or null when nothing matches.
    */
   function findInstalledApp(tileName, apps) {
     const want = normaliseName(tileName);
     if (!want || !Array.isArray(apps)) return null;
-    const visible = apps.filter((a) => a && a.id && a.show !== false);
+    const ids = new Set(apps.filter((a) => a && a.id).map((a) => a.id));
+    const known = (KNOWN_APPS[want] || []).find((id) => ids.has(id));
+    if (known) return known;
+    const visible = apps.filter((a) => a && a.id && a.show !== false && !isStandIn(a.id));
     const exact = visible.find((a) => normaliseName(a.name) === want);
     if (exact) return exact.id;
     const partial = visible
@@ -606,7 +628,7 @@
 
   return {
     BACKUP_KIND, BACKUP_FILE, exportSettings, importSettings,
-    normaliseName, findInstalledApp,
+    normaliseName, findInstalledApp, KNOWN_APPS,
     DAYPART, DAY_THEMES, sunTimes, dayPartBounds, dayPartAt, dayPartMiddle, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, MAX_PROFILES, DEFAULT_PROFILES, AVATARS, validPin, needsPin, cleanName, newProfileId, canRemoveProfile, canToggleKids, COLOURS, KEY_ACTIONS, DEFAULT_KEYS, keyChoices, keyMap, sessionStart,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,
