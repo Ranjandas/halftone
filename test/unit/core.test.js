@@ -565,19 +565,18 @@ test('appInitials and iconDarkness', () => {
   assert.equal(HC.appInitials('ABC iview'), 'Ai');
   assert.equal(HC.appInitials('10 play'), '1p');
   assert.equal(HC.appInitials(''), '?');
-  // 4x4 pixels, 2x2 cells: black top-left cell on white, rest transparent
-  const px = new Uint8ClampedArray(4 * 4 * 4);
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-    const i = (y * 4 + x) * 4;
-    if (x < 2 && y < 2) px.set([0, 0, 0, 255], i); else if (y < 2) px.set([255, 255, 255, 255], i);
-  }
-  assert.deepEqual(HC.iconDarkness(px, 4, 2).map((v) => Math.round(v * 100) / 100), [1, 0, 0, 0]);
-  // a white mark on a black full-bleed square is printed as the mark
-  const inv = new Uint8ClampedArray(4 * 4 * 4);
-  for (let i = 0; i < 16; i++) inv.set([0, 0, 0, 255], i * 4);
-  for (const i of [5, 6, 9, 10]) inv.set([255, 255, 255, 255], i * 4);
-  const d = HC.iconDarkness(inv, 4, 2);
-  assert.ok(d.every((v) => v > 0.2 && v < 0.3), 'each cell holds one white pixel of four');
+  // 8x8 icons, 4x4 cells; marks sit inside the top-left cell, away from the edge
+  const icon = (plateRgba, markRgba) => {
+    const px = new Uint8ClampedArray(8 * 8 * 4);
+    for (let i = 0; i < 64; i++) px.set(plateRgba, i * 4);
+    for (let y = 1; y < 4; y++) for (let x = 1; x < 4; x++) px.set(markRgba, (y * 8 + x) * 4);
+    return px;
+  };
+  const round = (a) => a.map((v) => Math.round(v * 100) / 100);
+  assert.deepEqual(round(HC.iconDarkness(icon([255, 255, 255, 255], [0, 0, 0, 255]), 8, 4)), [1, 0, 0, 0], 'dark mark on a white plate');
+  assert.deepEqual(round(HC.iconDarkness(icon([120, 120, 160, 255], [255, 255, 255, 255]), 8, 4)), [1, 0, 0, 0], 'light mark on a coloured plate: the plate is paper');
+  assert.deepEqual(round(HC.iconDarkness(icon([0, 0, 0, 0], [255, 255, 255, 255]), 8, 4)), [1, 0, 0, 0], 'on a transparent icon the shape is the mark');
+  assert.deepEqual(HC.iconDarkness(new Uint8ClampedArray(64), 4, 2), [0, 0, 0, 0], 'a blank icon stays blank');
 });
 
 test.describe('the first row', () => {
