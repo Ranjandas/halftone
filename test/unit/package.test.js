@@ -19,10 +19,19 @@ test('the .wgt holds exactly the app files, with config.xml at the root', () => 
 test('every local file the launcher loads is packaged', () => {
   const html = read('app/index.html');
   const refs = [...html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((m) => m[1]);
-  const css = [...html.matchAll(/url\(\.\/([^)"]+)\)/g)].map((m) => m[1]);
-  refs.push(...css);
-  assert.ok(refs.length >= 2);
-  for (const r of refs) assert.ok(FILES.includes(r), `${r} is loaded by index.html but not packaged`);
+  // files a stylesheet pulls in (fonts), relative to that stylesheet
+  for (const css of refs.filter((r) => r.endsWith('.css'))) {
+    for (const m of read('app/' + css).matchAll(/url\(["']?(\.{1,2}\/[^)"']+)["']?\)/g)) {
+      refs.push(path.posix.normalize(path.posix.join(path.posix.dirname(css), m[1])));
+    }
+  }
+  assert.ok(refs.length >= 10);
+  for (const r of refs) assert.ok(FILES.includes(r), `${r} is loaded by the launcher but not packaged`);
+});
+
+test('every UI script in app/js is loaded by index.html', () => {
+  const html = read('app/index.html');
+  for (const f of FILES.filter((f) => f.startsWith('js/'))) assert.match(html, new RegExp(`src="\\./${f}"`), `${f} is not loaded`);
 });
 
 test('the two typefaces are bundled, not loaded from the internet', () => {

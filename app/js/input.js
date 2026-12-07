@@ -1,0 +1,61 @@
+/* Halftone input: clicks, D-pad spatial navigation, scrolling and remote keys.
+   Classic script: top-level names are shared with the other app/js files, which index.html loads in order. */
+'use strict';
+// ---- clicks ----
+function act(b){
+  const d=b.dataset;
+  if(d.tile&&moving)return endMove(false);
+  if(d.app)openApp(d.app);
+  else if(d.act==='settings')show('settings','[data-theme][aria-pressed=true]');
+  else if(d.act==='close')show('home','[data-act=settings]');
+  else if(d.act==='who')show('who',`[data-prof=${store.cur}]`);
+  else if(d.act==='ambient')show('amb');
+  else if(d.act==='unhide'){st.hidden=[];rerender('[data-pref=motion]')}
+  else if(d.act==='reset'){st=store.cur==='kids'?KIDS():DEF();flash();rerender('[data-act=reset]')}
+  else if(d.prof)switchProfile(d.prof);
+  else if(d.pat){st.pattern=d.pat;flash();rerender(`[data-pat=${d.pat}]`)}
+  else if(d.theme){st.theme=d.theme;flash();rerender(`[data-theme=${d.theme}]`)}
+  else if(d.tog){st.show[d.tog]=!st.show[d.tog];rerender(`[data-tog=${d.tog}]`)}
+  else if(d.pref){const k=d.pref,v=d.val;if(k==='ask')store.ask=v==='true';else st[k]=(k==='h24'||k==='wind')?v==='true':v;rerender(`[data-pref=${k}][data-val="${v}"]`)}
+  else if(d.prev){const k=d.prev,v=d.val;if(k==='hour')prev.hour=v==='live'?null:+v;else prev.late=v==='true';rerender(`[data-prev=${k}][data-val="${v}"]`)}
+}
+stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.focus({preventScroll:true});act(b)});
+stage.addEventListener('mouseover',e=>{const b=e.target.closest('.f');if(b&&!moving&&document.activeElement!==b)b.focus({preventScroll:true})});
+
+// ---- spatial navigation + keep focus in view ----
+const focusables=()=>[...layers[layer].querySelectorAll('.f')].filter(el=>el.offsetParent!==null);
+function move(dir){
+  const all=focusables(),cur=document.activeElement;
+  if(!all.includes(cur)){all[0]?.focus({preventScroll:true});return}
+  const boxes=all.map(el=>el.getBoundingClientRect()),i=HC.pickNext(boxes[all.indexOf(cur)],boxes,dir);
+  if(i>=0)all[i].focus({preventScroll:true});
+}
+stage.addEventListener('focusin',e=>{
+  const sc=e.target.closest('[data-scroll]');if(!sc)return;const k=+stage.dataset.k||1,base=+sc.dataset.base,M=90;
+  const er=e.target.getBoundingClientRect(),sr=sc.getBoundingClientRect(),top=(er.top-sr.top)/k,bot=top+er.height/k;
+  const off=HC.scrollOffset({top,bottom:bot,base,offset:+(sc.dataset.off||0),margin:M});
+  sc.dataset.off=off;sc.style.transform=off?`translateY(${-off}px)`:'';
+});
+
+// ---- remote keys (keyboard stand-ins: arrows, Enter, Esc, S, M, 1-4) ----
+let holdT=null,held=false,idleT;
+function idle(){clearTimeout(idleT);if(st.ambient!=='off'&&layer==='home')idleT=setTimeout(()=>show('amb'),+st.ambient*60000)}
+document.addEventListener('keydown',e=>{
+  idle();const k=e.key,c=e.keyCode,a=HC.remoteAction(k,c),dir=a&&a.type==='move'?a.dir:null;
+  if(layer==='amb'){e.preventDefault();show('home');return}
+  if(moving){e.preventDefault();if(dir==='l'||dir==='r')moveStep(dir);else if(dir==='d')endMove(true);else if(k==='Enter'||k==='Escape'||c===10009||k==='m'||k==='M')endMove(false);return}
+  if(dir){e.preventDefault();move(dir);return}
+  const cur=document.activeElement;
+  if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;held=false;
+    if(cur?.dataset?.tile){holdT=setTimeout(()=>{held=true;holdT=null;startMove(cur.dataset.tile)},550)}else if(cur?.closest?.('#stage'))act(cur);return}
+  if((k==='m'||k==='M')&&cur?.dataset?.tile){e.preventDefault();startMove(cur.dataset.tile);return}
+  if(k==='Escape'||k==='Backspace'||c===10009){e.preventDefault();if(layer!=='home')show('home','[data-act=settings]');return}
+  if(k==='s'||k==='S'||c===10133){e.preventDefault();layer==='settings'?show('home','[data-act=settings]'):show('settings','[data-theme][aria-pressed=true]');return}
+  if(!a)return;
+  if(a.type==='red'){st.theme=HC.cycle(['auto',...KNOWN.themes],st.theme);save();flash();apply();toast('Theme: '+(st.theme==='auto'?'Follows the day':THEMES[st.theme].name))}
+  else if(a.type==='green'){st.pattern=HC.cycle(KNOWN.patterns,st.pattern);save();flash();apply();toast('Pattern: '+PATTERNS[st.pattern].name)}
+  else if(a.type==='yellow')show('amb');
+  else if(a.type==='blue')show('who',`[data-prof=${store.cur}]`);
+});
+document.addEventListener('keyup',e=>{if((e.key==='Enter'||e.key===' ')&&holdT){clearTimeout(holdT);holdT=null;if(!held)act(document.activeElement)}});
+try{tizen.tvinputdevice.registerKeyBatch(['ColorF0Red','ColorF1Green','ColorF2Yellow','ColorF3Blue'])}catch(e){}

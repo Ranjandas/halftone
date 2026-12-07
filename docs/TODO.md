@@ -25,3 +25,4 @@ Open work is tracked as [GitHub issues](https://github.com/Ranjandas/halftone/is
 - [x] Wallpaper performance on the TV GPU: a cheaper TV render path keeps Flowing motion at 60 fps (v0.2.0)
 - [x] Stage scaling, settings previews and scrolling fixed on the TV (v0.2.0)
 - [x] Literata and Figtree bundled in `app/fonts/`, so the TV needs no internet for type (#5)
+- [x] `app/index.html` split into styles (`app/css/`) and one script per area (`app/js/`) (#11)

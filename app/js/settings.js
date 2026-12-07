@@ -1,0 +1,29 @@
+/* Halftone settings: settings panel.
+   Classic script: top-level names are shared with the other app/js files, which index.html loads in order. */
+'use strict';
+// ---- settings ----
+function renderSettings(){
+  $('setFor').textContent='for '+PROFILES.find(x=>x[0]===store.cur)[1];
+  const dayBands=DAYPART.map(p=>`<span style="flex:1;background:${THEMES[p[1]].paper}"><span style="display:block;margin:18px auto;width:34px;height:34px;border-radius:50%;background:${THEMES[p[1]].c[0]}"></span></span>`).join('');
+  $('themes').innerHTML=`<button class="f rounded-[22px] p-3 flex flex-col gap-3 text-left ${st.theme==='auto'?'glass':''}" style="color:var(--ink)" data-theme="auto" aria-pressed="${st.theme==='auto'}"><div class="sw flex">${dayBands}</div><div class="px-2 text-[24px]">Follows the day</div></button>`
+   +Object.entries(THEMES).map(([k,t])=>`<button class="f rounded-[22px] p-3 flex flex-col gap-3 text-left ${st.theme===k?'glass':''}" style="color:var(--ink);--hi:${t.c[0]}" data-theme="${k}" aria-pressed="${st.theme===k}">
+    <div class="sw" style="background:${t.paper};--p:${t.paper}">${t.c.slice(0,4).map((c,i)=>`<i style="background:${c};left:${[-20,50,0,90][i]}px;top:${[-30,0,40,-20][i]}px"></i>`).join('')}<b></b><em style="color:${t.ink}">Aa</em></div>
+    <div class="px-2 text-[24px]">${t.name}</div></button>`).join('');
+  $('patterns').innerHTML=Object.entries(PATTERNS).map(([k,p])=>{let m=p.m(8),r=p.r;if(k==='weather'){const x=WXPAT[wx().i];m=PATTERNS[x[0]].m(8);r=x[1]}
+    return `<button class="f rounded-[18px] p-2.5 flex flex-col gap-2 text-left ${st.pattern===k?'glass':''}" style="color:var(--ink)" data-pat="${k}" aria-pressed="${st.pattern===k}"><div class="pv"><i style="--pm:${m.replace(/"/g,'&quot;')};--rot:${r}deg"></i></div><span class="px-1 text-[22px]">${p.name}</span></button>`}).join('');
+  $('toggles').innerHTML=SECS.map(([k,n],j)=>`<button class="f glass rounded-[22px] px-6 py-3 flex justify-between items-center text-[24px] ${st.show[k]?'on':''}" style="color:var(--ink);--hi:var(--c${j%5+1})" data-tog="${k}" role="switch" aria-checked="${st.show[k]}"><span>${n}</span><span class="tg"></span></button>`).join('');
+  const seg=(label,key,opts,cur=st[key],kind='pref')=>`<div class="flex items-center justify-between gap-6 text-[26px]"><span>${label}</span><div class="glass rounded-full p-1.5 flex">${opts.map(([v,l])=>`<button class="f seg rounded-full px-5 py-3 text-[23px]" style="color:inherit" data-${kind}="${key}" data-val="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div></div>`;
+  $('prefs').innerHTML=seg('Wallpaper motion','motion',[['still','Still'],['calm','Flowing'],['eink','E-ink steps']])
+    +seg('Pattern size','psize',[['fine','Fine'],['coarse','Coarse']])
+    +seg('Clock','h24',[['false','12-hour'],['true','24-hour']])
+    +seg('Temperature','unit',[['C','°C'],['F','°F']])
+    +seg('Weather city','city',Object.keys(CITIES).map(c=>[c,c==='San Francisco'?'SF':c]))
+    +seg('Ambient mode after','ambient',[['off','Never'],['1','1 min'],['5','5 min'],['15','15 min']])
+    +seg('Gentle wind-down','wind',[['true','On'],['false','Off']])
+    +seg("Ask who's watching at start",'ask',[['true','Yes'],['false','No']],store.ask)
+    +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Hidden apps</span>${st.hidden.length?`<button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="unhide">Show ${st.hidden.length} hidden</button>`:'<span class="soft text-[23px]">None hidden</span>'}</div>`;
+  $('preview').innerHTML=seg('Time of day','hour',[['live','Live'],['6','Dawn'],['12','Day'],['17','Golden'],['23','Night']],prev.hour===null?'live':prev.hour,'prev')
+    +seg('Session length','late',[['false','Live'],['true','2 h 15 m']],prev.late,'prev')
+    +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Ambient mode</span><button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="ambient">Start now</button></div>`
+    +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Profiles</span><button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="who">Switch profile</button></div>`;
+}
