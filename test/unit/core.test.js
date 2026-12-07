@@ -257,6 +257,30 @@ test('findInstalledApp matches tile names to installed TV apps', () => {
   assert.equal(HC.findInstalledApp('Netflix', null), null);
 });
 
+test('findInstalledApp uses the ids seen on a real Samsung TV', () => {
+  // a slice of getAppsInfo() from an S90H (Tizen 10)
+  const apps = [
+    { id: '9Ur5IzDKqV.TizenYouTube', name: 'YouTube', show: true },
+    { id: 'com.samsung.tv.cobalt-yt', name: 'Youtube', show: true },
+    { id: 'com.samsung.tv.cobalt-ytkids', name: 'YoutubeKids', show: true },
+    { id: 'org.tizen.primevideo-dummy', name: 'Prime Video', show: true },
+    { id: 'org.tizen.primevideo', name: 'Prime Video', show: true },
+    { id: 'org.tizen.tv-viewer', name: 'tv-viewer', show: false },
+    { id: 'rJeHak5zRg.Spotify', name: 'Spotify - Music and Podcasts', show: true },
+    { id: 'com.samsung.tv.aria-dummy', name: 'Apple TV', show: true },
+    { id: 'com.samsung.tv.aria-video', name: 'Apple TV', show: true },
+    { id: '73iTZRTc34.Stan', name: 'Stan', show: true },
+  ];
+  assert.equal(HC.findInstalledApp('Live TV', apps), 'org.tizen.tv-viewer', 'Live TV is a hidden system app');
+  assert.equal(HC.findInstalledApp('YouTube', apps), 'com.samsung.tv.cobalt-yt');
+  assert.equal(HC.findInstalledApp('Prime Video', apps), 'org.tizen.primevideo', 'not the -dummy twin');
+  assert.equal(HC.findInstalledApp('Apple TV', apps), 'com.samsung.tv.aria-video');
+  assert.equal(HC.findInstalledApp('Spotify', apps), 'rJeHak5zRg.Spotify');
+  assert.equal(HC.findInstalledApp('Stan', apps), '73iTZRTc34.Stan');
+  assert.equal(HC.findInstalledApp('Plex', apps), null);
+  assert.equal(HC.findInstalledApp('Prime Video', apps.filter((a) => a.id !== 'org.tizen.primevideo')), null, 'a stand-in alone opens nothing');
+});
+
 test.describe('saved settings', () => {
   const defaults = () => ({ theme: 'auto', unit: 'C', order: ['A', 'B'], hidden: [], show: { clock: true, weather: true } });
   const kids = () => ({ ...defaults(), theme: 'riso', hidden: ['B'] });
