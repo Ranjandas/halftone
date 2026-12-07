@@ -35,7 +35,6 @@ const IC={
 };
 
 const SECS=[['edition','Morning edition'],['greeting','Greeting'],['clock','Clock'],['date','Date'],['session','Session timer'],['weather','Weather'],['forecast','5-day forecast'],['continue','Continue watching'],['apps','Apps'],['inputs','Inputs'],['hints','Remote hints']];
-const WORDS=[['apricity','the warmth of the sun in winter'],['petrichor','the earthy smell after rain'],['komorebi','sunlight filtering through leaves'],['hygge','a mood of cosy contentment'],['fika','a slow coffee-and-cake break'],['psithurism','the sound of wind in the trees'],['crepuscular','of or like twilight'],['hiraeth','a longing for a home you miss']];
 const SHOWS=[['The Long Tide','S2 · E4',.62,0],['Small Kitchens','E7 · 18 min left',.3,1],['Northern Lines','S1 · E2',.8,2],['Orbit Club','Film · 52 min left',.45,3]];
 const PROFILES=[['you','You',0],['guest','Guest',1],['kids','Kids',2]];
 const PATTERNS={

@@ -3,15 +3,16 @@
 'use strict';
 // ---- overlays ----
 let layer='home';
-const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl};
+const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl,calp:calEl};
 function show(name,focusSel){
-  for(const k of ['settings','who','amb','place'])layers[k].classList.toggle('off',k!==name);
+  for(const k of ['settings','who','amb','place','calp'])layers[k].classList.toggle('off',k!==name);
   layer=name;ambOn=name==='amb';
   home.style.visibility=name==='amb'?'hidden':'';
   if(name==='settings'){$('panel').style.transform='';$('panel').dataset.off=0;renderSettings()}
   if(name==='who')$('whoList').innerHTML=PROFILES.map(([id,n,c])=>`<button class="f rounded-[28px] p-6 flex flex-col items-center gap-5 text-[34px]" style="color:var(--ink);--hi:var(--c${c+1})" data-prof="${id}"><span class="av">${n[0]}</span><span>${n}</span></button>`).join('');
   if(name==='amb'){shift();flash()}
   if(name==='place')renderPlaces('')
+  if(name==='calp'){$('calQ').value=store.calendar||'';$('calMsg').textContent=''}
   const sc=name==='home'?home:layers[name];
   (sc.querySelector(focusSel||'.f'))?.focus({preventScroll:true});
 }

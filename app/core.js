@@ -277,6 +277,66 @@
     return { state: 'live', text: `Updated ${when}` };
   }
 
+  // ---- calendar line for the morning edition (a private iCal link) ----
+
+  /** Text of an iCal property value: unescape commas, semicolons, backslashes and newlines. */
+  const icsText = (v) => String(v).replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+
+  /**
+   * Events from an iCal (.ics) file: [{ title, allDay, utc, y, mo, d, h, mi, repeats }].
+   * Times without Z are taken as the TV's own time zone. Repeating events are marked, not expanded.
+   */
+  function parseIcs(text) {
+    const lines = String(text || '').replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+    const out = [];
+    let ev = null;
+    for (const line of lines) {
+      if (line === 'BEGIN:VEVENT') { ev = {}; continue; }
+      if (line === 'END:VEVENT') {
+        if (ev && ev.start) out.push({ title: ev.title || 'Event', repeats: Boolean(ev.repeats), ...ev.start });
+        ev = null; continue;
+      }
+      if (!ev) continue;
+      const i = line.indexOf(':');
+      if (i < 0) continue;
+      const name = line.slice(0, i).split(';')[0].toUpperCase();
+      const value = line.slice(i + 1);
+      if (name === 'SUMMARY') ev.title = icsText(value);
+      else if (name === 'RRULE') ev.repeats = true;
+      else if (name === 'DTSTART') {
+        const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{0,2}(Z?))?$/.exec(value.trim());
+        if (m) ev.start = { y: +m[1], mo: +m[2], d: +m[3], allDay: !m[4], h: +(m[4] || 0), mi: +(m[5] || 0), utc: m[6] === 'Z' };
+      }
+    }
+    return out;
+  }
+
+  /** When an event starts, as a Date in the TV's time zone. */
+  const eventStart = (e) => (e.utc ? new Date(Date.UTC(e.y, e.mo - 1, e.d, e.h, e.mi)) : new Date(e.y, e.mo - 1, e.d, e.h, e.mi));
+
+  /**
+   * The morning edition's calendar line for today: the next timed event that hasn't started more than
+   * 15 minutes ago ("6:30 pm · Dinner"), else an all-day event ("Today · Bin night"), else ''.
+   */
+  function calendarLine(events, now, h24) {
+    const sameDay = (a) => a.getFullYear() === now.getFullYear() && a.getMonth() === now.getMonth() && a.getDate() === now.getDate();
+    const today = (events || []).filter((e) => !e.repeats).map((e) => ({ e, at: eventStart(e) })).filter((x) => sameDay(x.at));
+    const cut = (t) => (t.length > 28 ? t.slice(0, 27).trimEnd() + '…' : t);
+    const next = today.filter((x) => !x.e.allDay && x.at.getTime() >= now.getTime() - 15 * 60e3).sort((a, b) => a.at - b.at)[0];
+    if (next) {
+      const c = clockParts(next.at, h24);
+      return `${c.hours}:${c.minutes}${c.suffix ? ' ' + c.suffix.toLowerCase() : ''} · ${cut(next.e.title)}`;
+    }
+    const allDay = today.find((x) => x.e.allDay);
+    return allDay ? `Today · ${cut(allDay.e.title)}` : '';
+  }
+
+  /** webcal:// links are https:// links. Anything else that isn't http(s) is refused (returns ''). */
+  function calendarUrl(link) {
+    const u = String(link || '').trim().replace(/^webcal:\/\//i, 'https://');
+    return /^https?:\/\/\S+$/i.test(u) ? u : '';
+  }
+
   /** Where settings live, and the shape they are saved in. Bump the version and add a step to MIGRATIONS to change it. */
   const STORAGE_KEY = 'halftone.settings';
   const SETTINGS_VERSION = 6;
@@ -448,6 +508,7 @@
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,
     placeKey, parsePlaces, formatLocalTime, parseForecast, needsRefresh, weatherStatus,
+    parseIcs, eventStart, calendarLine, calendarUrl,
     STORAGE_KEY, SETTINGS_VERSION, LEGACY_KEYS, settingsDiff, loadStore,
     moveTile, pickNext, scrollOffset, ambientNudge, remoteAction,
   };
