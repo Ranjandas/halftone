@@ -18,10 +18,12 @@ function renderHome(){
     <div class="flex justify-between px-1 text-[22px]"><span class="soft">${e}</span><span class="soft tnum">${Math.round(pr*100)}%</span></div>
     <div class="bar mx-1"><b style="width:${pr*100}%"></b></div></button>`).join('');
   const vis=st.order.filter(n=>!st.hidden.includes(n));
-  $('apps').innerHTML=vis.map((n,j)=>{const k=APPS.findIndex(a=>a[0]===n),icon=k<0?appIcon(n):'';
-    const glyph=`<span class="ico">${svg(k<0?'grid':APPS[k][1],40)}</span>`;
-    return `<button class="f glass tint rounded-[22px] w-[160px] h-[124px] flex flex-col items-center justify-center gap-3 text-[24px] ${moving===n?'moving':''}" style="color:var(--ink);${hue(k<0?j:k)}" data-app="${esc(n)}" data-tile="${esc(n)}">${icon?`<img src="${esc(icon)}" alt="" class="w-[44px] h-[44px] rounded-[10px] object-contain" onerror="this.outerHTML=this.dataset.g" data-g="${esc(glyph)}">`:glyph}<span class="truncate max-w-[140px]">${esc(n)}</span></button>`}).join('')
+  $('apps').innerHTML=vis.map((n,j)=>{const k=APPS.findIndex(a=>a[0]===n),icon=k<0&&st.icons!=='letter'?appIcon(n):'';
+    const glyph=k<0?`<span class="mark serif">${esc(HC.appInitials(n))}</span>`:`<span class="ico">${svg(APPS[k][1],40)}</span>`;
+    const img=icon?`<img alt="" class="appicon ${st.icons==='printed'?'printing':''}" data-src="${esc(icon)}" onerror="this.outerHTML=this.dataset.g" data-g="${esc(glyph)}">`:'';
+    return `<button class="f glass tint rounded-[22px] w-[160px] h-[124px] flex flex-col items-center justify-center gap-3 text-[24px] ${moving===n?'moving':''}" style="color:var(--ink);${hue(k<0?j:k)}" data-app="${esc(n)}" data-tile="${esc(n)}">${img||glyph}<span class="truncate max-w-[140px]">${esc(n)}</span></button>`}).join('')
    +`<button class="f glass rounded-[22px] w-[150px] h-[124px] flex flex-col items-center justify-center gap-3 text-[24px]" style="color:var(--ink)" data-act="settings"><span class="ico">${svg('gear',40)}</span><span>Settings</span></button>`;
+  loadIcons();
   $('inputs').innerHTML=INPUTS.map(([n,d],k)=>`<button class="f glass tint rounded-[24px] px-7 py-4 flex items-center gap-4 text-[24px]" style="color:var(--ink);${hue(k+2)}" data-app="${n}"><span class="ico">${svg('hdmi',34)}</span><span class="font-medium">${n}</span><span class="soft">${d}</span></button>`).join('');
 }
 
@@ -70,3 +72,30 @@ setInterval(()=>{shiftN++;pixelShift()},3*60e3);
 $('apps').addEventListener('focusin',e=>{const row=$('apps'),t=e.target,pad=24;
   if(t.offsetLeft-pad<row.scrollLeft)row.scrollLeft=t.offsetLeft-pad;
   else if(t.offsetLeft+t.offsetWidth+pad>row.scrollLeft+row.clientWidth)row.scrollLeft=t.offsetLeft+t.offsetWidth+pad-row.clientWidth});
+
+// ---- app icons: the TV's own logos, printed as a dot screen in the theme's ink so they sit on the paper ----
+const printed=new Map();   // icon path + ink -> data URL (drawn once, then reused)
+function loadIcons(){
+  const ink=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#222';
+  for(const img of $('apps').querySelectorAll('img.appicon')){
+    const src=img.dataset.src;
+    if(!img.classList.contains('printing')){img.src=src;continue}
+    const key=src+'|'+ink;
+    if(printed.has(key)){const v=printed.get(key);if(v)img.src=v;else{img.classList.add('mono');img.src=src}img.classList.remove('printing');continue}
+    const pic=new Image();
+    pic.onload=()=>{let url=null;try{url=printIcon(pic,ink)}catch(e){/* the TV wouldn't let us read the pixels */}
+      printed.set(key,url);if(!img.isConnected)return;img.classList.remove('printing');if(url)img.src=url;else{img.classList.add('mono');img.src=src}};
+    pic.onerror=()=>{if(img.isConnected)img.outerHTML=img.dataset.g};
+    pic.src=src;
+  }
+}
+/** Redraw a logo as round dots in one ink: darker parts of the logo get bigger dots, like newsprint. */
+function printIcon(pic,ink){
+  const N=88,cell=4,c=document.createElement('canvas');c.width=c.height=N;
+  const x=c.getContext('2d');x.drawImage(pic,0,0,N,N);
+  const px=x.getImageData(0,0,N,N).data;   // throws when the image is off-limits
+  const lum=HC.iconDarkness(px,N,cell);
+  x.clearRect(0,0,N,N);x.fillStyle=ink;
+  for(let i=0;i<lum.length;i++){const r=lum[i]*cell*.62;if(r<.35)continue;x.beginPath();x.arc((i%(N/cell))*cell+cell/2,Math.floor(i/(N/cell))*cell+cell/2,r,0,7);x.fill()}
+  return c.toDataURL('image/png');
+}

@@ -559,3 +559,23 @@ test.describe('installed apps', () => {
     assert.deepEqual(HC.mergeSettings(d, {}, known).added, []);
   });
 });
+
+test('appInitials and iconDarkness', () => {
+  assert.equal(HC.appInitials('Stan'), 'S');
+  assert.equal(HC.appInitials('ABC iview'), 'Ai');
+  assert.equal(HC.appInitials('10 play'), '1p');
+  assert.equal(HC.appInitials(''), '?');
+  // 4x4 pixels, 2x2 cells: black top-left cell on white, rest transparent
+  const px = new Uint8ClampedArray(4 * 4 * 4);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+    const i = (y * 4 + x) * 4;
+    if (x < 2 && y < 2) px.set([0, 0, 0, 255], i); else if (y < 2) px.set([255, 255, 255, 255], i);
+  }
+  assert.deepEqual(HC.iconDarkness(px, 4, 2).map((v) => Math.round(v * 100) / 100), [1, 0, 0, 0]);
+  // a white mark on a black full-bleed square is printed as the mark
+  const inv = new Uint8ClampedArray(4 * 4 * 4);
+  for (let i = 0; i < 16; i++) inv.set([0, 0, 0, 255], i * 4);
+  for (const i of [5, 6, 9, 10]) inv.set([255, 255, 255, 255], i * 4);
+  const d = HC.iconDarkness(inv, 4, 2);
+  assert.ok(d.every((v) => v > 0.2 && v < 0.3), 'each cell holds one white pixel of four');
+});
