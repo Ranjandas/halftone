@@ -138,14 +138,28 @@
     return words[dayOfYear(date) % words.length];
   }
 
-  /** True once a session has run long enough for the gentle wind-down nudge. */
+  /** True once a session has run long enough for the gentle wind-down nudge. A threshold of 0 turns it off. */
   function isLongSession(seconds, enabled, thresholdSeconds = 7200) {
-    return Boolean(enabled) && seconds >= thresholdSeconds;
+    return Boolean(enabled) && thresholdSeconds > 0 && seconds >= thresholdSeconds;
   }
 
-  /** Quiet hours, when the paper warms and dims: 10 pm to 5 am. */
-  function isQuietHour(hour, enabled) {
-    return Boolean(enabled) && (hour >= 22 || hour < 5);
+  /**
+   * Quiet hours, when the paper warms and dims: from `from` (inclusive) to `to` (exclusive), in hours,
+   * wrapping past midnight. Default 10 pm to 5 am. Equal hours mean no quiet hours.
+   */
+  function isQuietHour(hour, enabled, from = 22, to = 5) {
+    if (!enabled || from === to) return false;
+    return from < to ? hour >= from && hour < to : hour >= from || hour < to;
+  }
+
+  /**
+   * What counts as a viewing session: it starts when Halftone opens and keeps running while other apps are
+   * on screen (that's the watching). It starts again after ambient mode (nobody was watching), or when the
+   * clock jumps by more than `gapMs` between two ticks, which is what happens when the TV was off or asleep.
+   * Returns the session's start time.
+   */
+  function sessionStart({ start, lastTick, now, gapMs = 10 * 60 * 1000 }) {
+    return lastTick && now - lastTick > gapMs ? now : start;
   }
 
   /** Next item in a list, wrapping round; unknown values start from the first. */
@@ -505,7 +519,7 @@
   return {
     normaliseName, findInstalledApp,
     DAYPART, DAY_THEMES, sunTimes, dayPartBounds, dayPartAt, dayPartMiddle, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
-    temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings,
+    temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, sessionStart,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,
     placeKey, parsePlaces, formatLocalTime, parseForecast, needsRefresh, weatherStatus,
     parseIcs, eventStart, calendarLine, calendarUrl,

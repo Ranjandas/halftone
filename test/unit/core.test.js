@@ -140,6 +140,26 @@ test('wind-down nudges only after two hours and only when enabled', () => {
   assert.equal(HC.isQuietHour(23, false), false);
 });
 
+test('wind-down hours and the break reminder can be changed', () => {
+  assert.equal(HC.isLongSession(3600, true, 3600), true);
+  assert.equal(HC.isLongSession(3599, true, 3600), false);
+  assert.equal(HC.isLongSession(99999, true, 0), false);           // reminder off
+  assert.equal(HC.isQuietHour(21, true, 21, 7), true);
+  assert.equal(HC.isQuietHour(6, true, 21, 7), true);
+  assert.equal(HC.isQuietHour(7, true, 21, 7), false);
+  assert.equal(HC.isQuietHour(0, true, 0, 6), true);               // from midnight
+  assert.equal(HC.isQuietHour(23, true, 0, 6), false);
+  assert.equal(HC.isQuietHour(3, true, 5, 5), false);              // same hour: none
+});
+
+test('a session keeps running through other apps and restarts after the TV was off', () => {
+  const start = 1000;
+  assert.equal(HC.sessionStart({ start, lastTick: 5000, now: 6000 }), start);
+  assert.equal(HC.sessionStart({ start, lastTick: 5000, now: 5000 + 9 * 60e3 }), start);     // throttled timers in the background
+  assert.equal(HC.sessionStart({ start, lastTick: 5000, now: 5000 + 11 * 60e3 }), 5000 + 11 * 60e3);
+  assert.equal(HC.sessionStart({ start, lastTick: 0, now: 9e9 }), start);
+});
+
 test('cycle wraps round and starts from the first item for unknown values', () => {
   assert.equal(HC.cycle(['a', 'b', 'c'], 'a'), 'b');
   assert.equal(HC.cycle(['a', 'b', 'c'], 'c'), 'a');

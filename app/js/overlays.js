@@ -6,6 +6,7 @@ let layer='home';
 const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl,calp:calEl};
 function show(name,focusSel){
   for(const k of ['settings','who','amb','place','calp'])layers[k].classList.toggle('off',k!==name);
+  if(layer==='amb'&&name!=='amb')resetSession();
   layer=name;ambOn=name==='amb';
   home.style.visibility=name==='amb'?'hidden':'';
   if(name==='settings'){$('panel').style.transform='';$('panel').dataset.off=0;renderSettings()}

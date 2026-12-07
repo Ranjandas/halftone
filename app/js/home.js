@@ -22,16 +22,19 @@ function renderHome(){
   $('inputs').innerHTML=INPUTS.map(([n,d],k)=>`<button class="f glass tint rounded-[24px] px-7 py-4 flex items-center gap-4 text-[24px]" style="color:var(--ink);${hue(k+2)}" data-app="${n}"><span class="ico">${svg('hdmi',34)}</span><span class="font-medium">${n}</span><span class="soft">${d}</span></button>`).join('');
 }
 
-const t0=Date.now();let lastMin;
+let sessionT0=Date.now(),lastTick=Date.now(),lastMin;
+/** A new viewing session, after ambient mode. */
+function resetSession(){sessionT0=Date.now()}
 function tick(){
   const d=now(),h=d.getHours(),cp=HC.clockParts(d,st.h24),hh=cp.hours,m=cp.minutes,ap=cp.suffix?' '+cp.suffix:'';
   $('time').innerHTML=hh+'<span class="colon">:</span>'+m;$('ampm').textContent=cp.suffix;
   const ds=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});$('date').textContent=ds;
   $('greet').textContent=HC.greeting(h);
-  const s=Math.floor((Date.now()-t0)/1000)+(prev.late?8100:0);
+  const t=Date.now();sessionT0=HC.sessionStart({start:sessionT0,lastTick,now:t});lastTick=t;
+  const limit=+st.breakAfter*60,s=Math.floor((t-sessionT0)/1000)+(prev.late?(limit||7200)+900:0);
   $('sess').textContent=HC.formatDuration(s);
-  const late=HC.isLongSession(s,st.wind);$('sessChip').classList.toggle('late',late);$('sessLbl').textContent=late?'Time for a break?':'Watching for';
-  stage.classList.toggle('warm',HC.isQuietHour(h,st.wind));
+  const late=HC.isLongSession(s,st.wind,limit);$('sessChip').classList.toggle('late',late);$('sessLbl').textContent=late?'Time for a break?':'Watching for';
+  stage.classList.toggle('warm',HC.isQuietHour(h,st.wind,+st.quietFrom,+st.quietTo));
   const doy=HC.dayOfYear(d),w=HC.wordOfTheDay(d,WORDS);
   $('edNo').textContent='Edition No. '+doy;$('wotd').textContent=w[0];$('wotdM').textContent=', '+w[1];$('cal').textContent=calLine();$('sunset').textContent=wx().sunset[0]?'Sunset '+HC.formatLocalTime(wx().sunset[0],st.h24):'';
   $('aTime').innerHTML=hh+'<span class="colon">:</span>'+m+`<span class="text-[60px] soft">${ap}</span>`;$('aDate').textContent=ds;
