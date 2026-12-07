@@ -145,7 +145,11 @@ function watchSource(source,label){
 // Apps the TV keeps resident (YouTube, Netflix, Prime Video) never leave the list, so they can't be followed.
 let childApp=null,childPoll=null;
 function stopChildPoll(){clearInterval(childPoll);childPoll=null;childApp=null}
-function openAsChild(id,label){launchId(id,label,()=>watchChild(id))}
+function openAsChild(id,label){
+  // an app that's already running before it opens is one the TV keeps resident: it never leaves the list, so don't follow it
+  try{tizen.application.getAppsContext(list=>{const resident=list.some(c=>c.appId===id);launchId(id,label,resident?null:()=>watchChild(id))},()=>launchId(id,label))}
+  catch(e){launchId(id,label)}
+}
 function watchChild(id){
   stopChildPoll();childApp=id;let checks=0,seen=false,last='';
   childPoll=setInterval(()=>{
