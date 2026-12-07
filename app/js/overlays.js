@@ -35,6 +35,8 @@ function ambientStage(){
   if(now==='off'){tvScreenSaver(true);clearInterval(ambTick);ambTick=null}
 }
 function ambientStart(){ambT0=Date.now();delete ambEl.dataset.stage;tvScreenSaver(false);ambientStage();clearInterval(ambTick);ambTick=setInterval(ambientStage,30000)}
+// if something else takes the screen (the TV, another app), leave ambient mode so the screensaver is the TV's again
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&layer==='amb')show('home')});
 function ambientEnd(){clearInterval(ambTick);ambTick=null;delete ambEl.dataset.stage;stage.classList.remove('sleep');tvScreenSaver(true)}
 function shift(){const n=HC.ambientNudge();$('ambClk').style.transform=`translate(${n.x}px,${n.y}px)`}
 let tt;function toast(m,ms=1800){const e=$('toast');e.textContent=m;e.classList.remove('off');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('off'),ms)}
