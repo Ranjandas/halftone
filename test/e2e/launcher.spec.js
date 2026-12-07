@@ -436,7 +436,8 @@ test('the Inputs row lists the TV\'s connected sources and switches to one', asy
   await page.addInitScript(() => {
     window.__calls = [];
     window.tizen = {
-      application: { getAppsInfo: (ok) => ok([]), launch: (id) => window.__calls.push(['launch', id]), getCurrentApplication: () => ({ appInfo: { id: 'x' } }) },
+      application: { getAppsInfo: (ok) => ok([]), launch: (id, ok) => { window.__calls.push(['launch', id]); if (ok) ok(); },
+        getCurrentApplication: () => ({ appInfo: { id: 'x' }, hide: () => window.__calls.push(['hide']) }) },
       systeminfo: { getPropertyValue: (p, ok) => ok({ connected: [{ type: 'TV', number: 1 }, { type: 'HDMI', number: 1, editName: null, signal: true }, { type: 'HDMI', number: 2, editName: 'Apple TV' }] }) },
       tvwindow: { setSource: (src, ok, err, win) => { window.__calls.push(['setSource', src.type + src.number, win]); ok(src); } },
     };
@@ -445,7 +446,7 @@ test('the Inputs row lists the TV\'s connected sources and switches to one', asy
   await expect(page.locator('[data-input]')).toHaveText(['HDMI 1', /HDMI 2\s*Apple TV/, 'All sources']);
   await page.locator('[data-input="HDMI:2"]').dispatchEvent('click');
   await expect(page.locator('#toast')).toHaveText('Switching to HDMI 2…');
-  expect(await page.evaluate(() => window.__calls)).toEqual([['setSource', 'HDMI2', 'MAIN'], ['launch', 'org.tizen.tv-viewer']]);
+  expect(await page.evaluate(() => window.__calls)).toEqual([['setSource', 'HDMI2', 'MAIN'], ['launch', 'org.tizen.tv-viewer'], ['hide']]);
   await page.locator('[data-input="all"]').dispatchEvent('click');
   expect((await page.evaluate(() => window.__calls)).pop()).toEqual(['launch', 'org.tizen.SMSourceAPP']);
 });

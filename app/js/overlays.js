@@ -112,12 +112,21 @@ let sources=null;
 const HAS_SOURCES=typeof tizen!=='undefined'&&!!tizen.systeminfo&&!!tizen.tvwindow;
 try{tizen.systeminfo.getPropertyValue('VIDEOSOURCE',v=>{sources=v;renderHome()},()=>{sources=null})}catch(e){}
 const inputs=()=>HC.inputList(HAS_SOURCES?sources:SAMPLE_SOURCES);
-function launchId(id,label){try{tizen.application.launch(id,null,()=>toast(`Couldn't open ${label}`))}catch(e){toast(`Couldn't open ${label}`)}}
+/** Tell the diagnostics build (if any) what happened, since failure callbacks never reach window.onerror. */
+const note=(what,detail)=>{try{dispatchEvent(new CustomEvent('halftone:note',{detail:{what,detail:String(detail&&(detail.name?detail.name+': '+detail.message:detail)||'')}}))}catch(e){}};
+/** Send Halftone to the background, so the app or source it just opened is what's on screen. */
+const hideSelf=()=>{try{tizen.application.getCurrentApplication().hide()}catch(e){note('hide failed',e)}};
+function launchId(id,label,then){
+  try{tizen.application.launch(id,()=>{note('launched',id);then&&then()},e=>{note('launch failed '+id,e);toast(`Couldn't open ${label}`)})}
+  catch(e){note('launch threw '+id,e);toast(`Couldn't open ${label}`)}
+}
 function openInput(key){
   if(key==='all'){toast('Opening sources…');launchId('org.tizen.SMSourceAPP','sources');return}
   const x=inputs().find(i=>i.key===key);if(!x)return;
   toast(`Switching to ${x.label}…`);
   if(!HAS_SOURCES)return;
-  try{tizen.tvwindow.setSource(x.source,()=>launchId('org.tizen.tv-viewer',x.label),()=>launchId('org.tizen.SMSourceAPP','sources'),'MAIN')}
-  catch(e){launchId('org.tizen.SMSourceAPP','sources')}
+  // the TV's viewer is always running underneath; set its source, open it, then step aside so it shows
+  const watch=()=>launchId('org.tizen.tv-viewer',x.label,hideSelf);
+  try{tizen.tvwindow.setSource(x.source,()=>{note('source set',x.key);watch()},e=>{note('setSource failed',e);watch()},'MAIN')}
+  catch(e){note('setSource threw',e);watch()}
 }
