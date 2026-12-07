@@ -579,3 +579,42 @@ test('appInitials and iconDarkness', () => {
   const d = HC.iconDarkness(inv, 4, 2);
   assert.ok(d.every((v) => v > 0.2 && v < 0.3), 'each cell holds one white pixel of four');
 });
+
+test.describe('the first row', () => {
+  test('recordRecent keeps the newest first, once each, at most eight', () => {
+    let r = [];
+    for (const [n, t] of [['A', 1], ['B', 2], ['A', 3]]) r = HC.recordRecent(r, n, t);
+    assert.deepEqual(r, [{ name: 'A', t: 3 }, { name: 'B', t: 2 }]);
+    for (let i = 0; i < 12; i++) r = HC.recordRecent(r, 'X' + i, 10 + i);
+    assert.equal(r.length, HC.MAX_RECENT);
+    assert.equal(r[0].name, 'X11');
+  });
+
+  test('rowApps follows the mode and skips hidden tiles', () => {
+    const s = { order: ['A', 'B', 'C'], hidden: ['C'], recent: [{ name: 'C', t: 3 }, { name: 'B', t: 2 }], pinned: ['A', 'C'] };
+    assert.deepEqual(HC.rowApps({ ...s, row: 'recent' }), [{ name: 'B', t: 2 }]);
+    assert.deepEqual(HC.rowApps({ ...s, row: 'pinned' }), [{ name: 'A' }]);
+    assert.deepEqual(HC.rowApps({ ...s, row: 'off' }), []);
+  });
+
+  test('agoText reads like a person would say it', () => {
+    const now = Date.UTC(2026, 11, 7, 12);
+    assert.equal(HC.agoText(now - 20e3, now), 'Just now');
+    assert.equal(HC.agoText(now - 12 * 60e3, now), '12 min ago');
+    assert.equal(HC.agoText(now - 3 * 3600e3, now), '3 h ago');
+    assert.equal(HC.agoText(now - 26 * 3600e3, now), 'Yesterday');
+    assert.equal(HC.agoText(now - 4 * 86400e3, now), '4 days ago');
+  });
+
+  test('mergeSettings: a hidden Continue watching row becomes row "off", and bad entries are dropped', () => {
+    const known = { themes: [], patterns: ['dots'], apps: ['A', 'B'] };
+    const d = { pattern: 'dots', order: ['A', 'B'], hidden: [], row: 'recent', pinned: [], recent: [], show: { continue: true, apps: true } };
+    const s = HC.mergeSettings(d, { show: { continue: false }, pinned: ['B', 'B', 'Gone'], recent: [{ name: 'A', t: 5 }, { name: 'Gone', t: 4 }, null] }, known);
+    assert.equal(s.row, 'off');
+    assert.equal('continue' in s.show, false);
+    assert.deepEqual(s.pinned, ['B']);
+    assert.deepEqual(s.recent, [{ name: 'A', t: 5 }]);
+    assert.equal(HC.mergeSettings(d, {}, known).row, 'recent');
+    assert.equal(HC.mergeSettings(d, { row: 'pinned' }, known).row, 'pinned');
+  });
+});

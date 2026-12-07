@@ -242,6 +242,11 @@
     const order = Array.isArray(s.order) ? s.order : [];
     s.order = [...order.filter((n) => apps.includes(n)), ...apps.filter((n) => !order.includes(n))];
     s.hidden = (Array.isArray(s.hidden) ? s.hidden : []).filter((n) => apps.includes(n));
+    // the first row: recent apps, pinned apps or nothing (it used to be a "Continue watching" row you could hide)
+    if (!ROW_MODES.includes(v.row)) s.row = v.show && v.show.continue === false ? 'off' : (defaults.row || 'recent');
+    delete s.show.continue;
+    s.pinned = (Array.isArray(s.pinned) ? s.pinned : []).filter((n, i, a) => apps.includes(n) && a.indexOf(n) === i);
+    s.recent = (Array.isArray(s.recent) ? s.recent : []).filter((r) => r && apps.includes(r.name) && Number.isFinite(r.t)).slice(0, MAX_RECENT);
     return s;
   }
 
@@ -605,6 +610,37 @@
     return partial ? partial.id : null;
   }
 
+  // ---- the first row: recent or pinned apps ----
+  // The TV doesn't share app history with other apps (getAppsUsageInfo isn't supported on TVs), so "recent"
+  // means the apps opened from Halftone.
+
+  const ROW_MODES = ['recent', 'pinned', 'off'];
+  const MAX_RECENT = 8;
+
+  /** Note an app opened from Halftone: newest first, once each. */
+  function recordRecent(recent, name, now = Date.now()) {
+    return [{ name, t: now }, ...(Array.isArray(recent) ? recent : []).filter((r) => r && r.name !== name)].slice(0, MAX_RECENT);
+  }
+
+  /** The apps on the first row: [{ name, t? }]. Hidden tiles stay off it. */
+  function rowApps(s) {
+    const live = (n) => s.order.includes(n) && !s.hidden.includes(n);
+    if (s.row === 'recent') return s.recent.filter((r) => live(r.name));
+    if (s.row === 'pinned') return s.pinned.filter(live).map((name) => ({ name }));
+    return [];
+  }
+
+  /** "Just now", "12 min ago", "3 h ago", "Yesterday", "4 days ago". */
+  function agoText(t, now = Date.now()) {
+    const min = Math.max(0, Math.round((now - t) / 60000));
+    if (min < 1) return 'Just now';
+    if (min < 60) return `${min} min ago`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `${h} h ago`;
+    const d = Math.round(h / 24);
+    return d === 1 ? 'Yesterday' : `${d} days ago`;
+  }
+
   // ---- the TV's installed apps, for adding tiles ----
 
   /** Friendly names for Samsung's own apps, whose names on the TV are internal ones. */
@@ -726,7 +762,7 @@
 
   return {
     BACKUP_KIND, BACKUP_FILE, exportSettings, importSettings,
-    normaliseName, findInstalledApp, KNOWN_APPS, appCatalog, shortAppName, cleanAdded, addableApps, appInitials, iconDarkness,
+    normaliseName, findInstalledApp, KNOWN_APPS, ROW_MODES, MAX_RECENT, recordRecent, rowApps, agoText, appCatalog, shortAppName, cleanAdded, addableApps, appInitials, iconDarkness,
     DAYPART, DAY_THEMES, sunTimes, dayPartBounds, dayPartAt, dayPartMiddle, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, MAX_PROFILES, DEFAULT_PROFILES, AVATARS, validPin, needsPin, cleanName, newProfileId, canRemoveProfile, canToggleKids, COLOURS, KEY_ACTIONS, DEFAULT_KEYS, keyChoices, keyMap, sessionStart,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,

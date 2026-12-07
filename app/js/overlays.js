@@ -3,9 +3,9 @@
 'use strict';
 // ---- overlays ----
 let layer='home';
-const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl,calp:calEl,ask:askEl,pin:pinEl,addapp:addEl};
+const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl,calp:calEl,ask:askEl,pin:pinEl,addapp:addEl,pins:pinsEl};
 function show(name,focusSel){
-  for(const k of ['settings','who','amb','place','calp','ask','pin','addapp'])layers[k].classList.toggle('off',k!==name);
+  for(const k of ['settings','who','amb','place','calp','ask','pin','addapp','pins'])layers[k].classList.toggle('off',k!==name);
   if(layer==='amb'&&name!=='amb')resetSession();
   layer=name;ambOn=name==='amb';
   home.style.visibility=name==='amb'?'hidden':'';
@@ -14,6 +14,7 @@ function show(name,focusSel){
   if(name==='amb'){shift();flash()}
   if(name==='place')renderPlaces('')
   if(name==='addapp')renderAddApps();
+  if(name==='pins')renderPins();
   if(name==='calp'){$('calQ').value=store.calendar||'';$('calMsg').textContent=''}
   const sc=name==='home'?home:layers[name];
   (sc.querySelector(focusSel||'.f'))?.focus({preventScroll:true});
@@ -68,9 +69,25 @@ const appIdFor=name=>addedApp(name)?.id||HC.findInstalledApp(name,HAS_APPS?insta
 const appIcon=name=>{const a=addedApp(name);if(!a)return '';const c=catalog().find(x=>x.id===a.id);return c&&c.icon?c.icon:''};
 function openApp(name){
   const id=addedApp(name)?.id||(installed&&HC.findInstalledApp(name,installed));
-  if(!id){toast(installed?`${name} isn't installed on this TV`:`Opening ${name}…`);return}
+  if(!id&&installed){toast(`${name} isn't installed on this TV`);return}
+  st.recent=HC.recordRecent(st.recent,name);save();
+  if(layer==='home')setTimeout(renderHomeKeepFocus,400);
+  if(!id){toast(`Opening ${name}…`);return}
   toast(`Opening ${name}…`);
   try{tizen.application.launch(id,null,()=>toast(`Couldn't open ${name}`))}catch(e){toast(`Couldn't open ${name}`)}
+}
+
+/** Re-render the home rows, keeping focus on the same app (the recent row reorders when an app opens). */
+function renderHomeKeepFocus(){const a=document.activeElement,sel=a&&a.dataset&&a.dataset.tile?`[data-tile="${a.dataset.tile}"]`:a&&a.dataset&&a.dataset.app?`[data-app="${a.dataset.app}"]`:null;renderHome();if(sel)(home.querySelector(sel)||home.querySelector('[data-app]'))?.focus({preventScroll:true})}
+
+// ---- choosing pinned apps ----
+function renderPins(){
+  const names=st.order.filter(n=>!st.hidden.includes(n));
+  $('pinList').innerHTML=names.map((n,i)=>`<button class="f glass seg rounded-[20px] px-6 py-4 flex items-center justify-between gap-4 text-[26px] text-left" style="color:var(--ink);--hi:var(--c${i%5+1})" data-pinapp="${esc(n)}" aria-pressed="${st.pinned.includes(n)}"><span>${esc(n)}</span><span class="soft text-[22px]">${st.pinned.includes(n)?'Pinned':''}</span></button>`).join('');
+}
+function togglePin(n){
+  st.pinned=st.pinned.includes(n)?st.pinned.filter(x=>x!==n):[...st.pinned,n];save();renderHome();renderPins();
+  pinsEl.querySelector(`[data-pinapp="${CSS.escape(n)}"]`)?.focus({preventScroll:true});
 }
 
 // ---- adding an installed app as a tile ----
