@@ -70,10 +70,14 @@
         'webapis', 'webapis.appcommon', 'webapis.avinfo', 'webapis.productinfo', 'webapis.tvinfo', 'webapis.network', 'b2bapis'].map((k) => [k, has(k)])),
     };
     out.apps = await call((ok, bad) => t.application.getAppsInfo((list) => ok(list.map((a) => ({ id: a.id, name: a.name, icon: a.iconPath, show: a.show, pkg: a.packageId, categories: a.categories }))), bad));
-    out.usage = await call((ok, bad) => t.application.getAppsUsageInfo((list) => ok(plain(list)), bad, 'RECENTLY', 20));
+    out.usage = await call((ok, bad) => t.application.getAppsUsageInfo((list) => ok(plain(list)), bad, 'RECENTLY', null, 20));
     out.keys = safe(() => t.tvinputdevice.getSupportedKeys().map((k) => [k.name, k.code]));
     out.windows = await call((ok, bad) => t.tvwindow.getAvailableWindows(ok, bad));
     out.source = safe(() => plain(t.tvwindow.getSource()));
+    out.videoSources = await call((ok, bad) => t.systeminfo.getPropertyValue('VIDEOSOURCE', (v) => ok(plain(v)), bad));
+    out.channel = safe(() => plain(t.tvchannel.getCurrentChannel()));
+    out.tvinfo = safe(() => ({ ttsOn: w.tvinfo.getMenuValue(w.tvinfo.TvInfoMenuKey.VOICE_GUIDE_KEY) }));
+    out.avinfo = safe(() => ({ hdr: w.avinfo.isHdrTvSupport() }));
     out.product = safe(() => ({ model: w.productinfo.getRealModel(), firmware: w.productinfo.getFirmware(), version: w.productinfo.getVersion() }));
     out.appcommon = safe(() => ({ version: w.appcommon.getVersion(), screenSaver: typeof w.appcommon.setScreenSaver }));
     out.running = await call((ok, bad) => t.application.getAppsContext((list) => ok(list.map((c) => c.appId)), bad));

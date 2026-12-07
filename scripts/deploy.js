@@ -76,6 +76,13 @@ function plan(opts, env = process.env, config = fs.readFileSync(path.join(root, 
   return steps;
 }
 
+/** Permissions a --diag build asks for on top of Halftone's own, so `probe` can tell which ones the TV grants. */
+const DIAG_PRIVILEGES = [
+  'http://tizen.org/privilege/apphistory.read', 'http://tizen.org/privilege/tv.window', 'http://tizen.org/privilege/tv.channel',
+  'http://tizen.org/privilege/tv.audio', 'http://tizen.org/privilege/tv.display', 'http://tizen.org/privilege/system',
+  'http://developer.samsung.com/privilege/productinfo', 'http://developer.samsung.com/privilege/avinfo', 'http://developer.samsung.com/privilege/tvinfo',
+];
+
 // ---- the work done in Node ----
 const work = {
   /** A clean copy of app/ to package (tizen package writes into the folder it signs). */
@@ -99,7 +106,13 @@ const work = {
     fs.copyFileSync(path.join(__dirname, 'tv-diag.js'), path.join(dir, 'js', 'tv-diag.js'));
     const index = path.join(dir, 'index.html');
     const html = fs.readFileSync(index, 'utf8');
-    fs.writeFileSync(index, html.replace('</body>', `<script>window.HALFTONE_DIAG=${JSON.stringify(url)}</script>\n<script src="./js/tv-diag.js"></script>\n</body>`));
+    // webapis.js lives on the TV, not in the package
+    fs.writeFileSync(index, html.replace('</body>', `<script src="$WEBAPIS/webapis/webapis.js"></script>\n<script>window.HALFTONE_DIAG=${JSON.stringify(url)}</script>\n<script src="./js/tv-diag.js"></script>\n</body>`));
+    // extra permissions for the probe only, to learn which platform features a sideloaded app can use
+    const config = path.join(dir, 'config.xml');
+    const xml = fs.readFileSync(config, 'utf8');
+    const extra = DIAG_PRIVILEGES.filter((p) => !xml.includes(`"${p}"`)).map((p) => `    <tizen:privilege name="${p}"/>`).join('\n');
+    fs.writeFileSync(config, xml.replace('    <tizen:profile', `${extra}\n    <tizen:profile`));
   },
   /** Rename the signed package (named after the display name) to a fixed name without spaces. */
   nameWgt(dir, name) {
