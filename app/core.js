@@ -569,7 +569,32 @@
     return partial ? partial.id : null;
   }
 
+  // ---- backup: export and import ----
+
+  const BACKUP_KIND = 'halftone-settings';
+  const BACKUP_FILE = 'halftone-settings.json';
+
+  /** Every setting on this TV (all profiles, location, calendar link, PIN) as a JSON backup file. */
+  function exportSettings(store, now = new Date()) {
+    return JSON.stringify({ kind: BACKUP_KIND, version: SETTINGS_VERSION, exported: now.toISOString(), settings: store }, null, 2);
+  }
+
+  /**
+   * Read a backup file. Older versions are upgraded the same way saved settings are.
+   * Returns the store; throws an Error with a message for people when the file can't be used.
+   */
+  function importSettings(text, defaultsFor) {
+    let file;
+    try { file = JSON.parse(text); } catch (e) { throw new Error("That file isn't a Halftone backup."); }
+    if (!file || file.kind !== BACKUP_KIND || !file.settings || typeof file.settings !== 'object') throw new Error("That file isn't a Halftone backup.");
+    const v = file.settings.v || file.version;
+    if (v > SETTINGS_VERSION) throw new Error('That backup is from a newer Halftone. Update this TV first.');
+    const { store } = loadStore({ [STORAGE_KEY]: JSON.stringify({ ...file.settings, v }) }, defaultsFor);
+    return store;
+  }
+
   return {
+    BACKUP_KIND, BACKUP_FILE, exportSettings, importSettings,
     normaliseName, findInstalledApp,
     DAYPART, DAY_THEMES, sunTimes, dayPartBounds, dayPartAt, dayPartMiddle, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, MAX_PROFILES, DEFAULT_PROFILES, AVATARS, validPin, needsPin, cleanName, newProfileId, canRemoveProfile, canToggleKids, COLOURS, KEY_ACTIONS, DEFAULT_KEYS, keyChoices, keyMap, sessionStart,

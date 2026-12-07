@@ -8,6 +8,7 @@ function act(b){
   if(d.app)openApp(d.app);
   else if(d.act==='settings')openSettings();
   else if(d.pact)profileAction(d.pact,d.pid);
+  else if(d.bact)backupAction(d.bact);
   else if(d.act==='askSave')submitAsk();
   else if(d.act==='askCancel')cancelAsk();
   else if(d.digit)pinDigit(d.digit);

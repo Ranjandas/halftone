@@ -455,3 +455,22 @@ test.describe('profiles', () => {
     assert.equal(HC.canToggleKids(l, 'guest'), true);
   });
 });
+
+test.describe('backup', () => {
+  const defaultsFor = () => ({ unit: 'C', show: {} });
+  test('a backup round-trips every setting', () => {
+    const store = { v: HC.SETTINGS_VERSION, cur: 'kids', ask: true, data: { kids: { theme: 'moss' } }, profiles: HC.DEFAULT_PROFILES(), pin: '1234', place: { name: 'Hobart', lat: -42.88, lon: 147.33 } };
+    const text = HC.exportSettings(store, new Date(Date.UTC(2026, 11, 7)));
+    const file = JSON.parse(text);
+    assert.equal(file.kind, 'halftone-settings'); assert.equal(file.exported, '2026-12-07T00:00:00.000Z');
+    assert.deepEqual(HC.importSettings(text, defaultsFor), store);
+  });
+  test('older backups are upgraded, newer ones and other files refused', () => {
+    const old = JSON.stringify({ kind: 'halftone-settings', version: 4, settings: { v: 4, cur: 'you', data: { you: { city: 'London', unit: 'C' } } } });
+    const s = HC.importSettings(old, defaultsFor);
+    assert.equal(s.v, HC.SETTINGS_VERSION); assert.equal(s.place.name, 'London'); assert.deepEqual(s.data.you, {});
+    assert.throws(() => HC.importSettings(JSON.stringify({ kind: 'halftone-settings', settings: { v: 99 } }), defaultsFor), /newer Halftone/);
+    assert.throws(() => HC.importSettings('{"a":1}', defaultsFor), /isn't a Halftone backup/);
+    assert.throws(() => HC.importSettings('not json', defaultsFor), /isn't a Halftone backup/);
+  });
+});
