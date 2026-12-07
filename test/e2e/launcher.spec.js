@@ -220,6 +220,21 @@ test.describe('features', () => {
     await expect(page.locator('#toast')).toContainText('Pattern:');
   });
 
+  test('OLED care: the home screen shifts a few pixels every 3 minutes, unless turned off', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 7, 12, 0) });
+    await openApp(page);
+    const shift = () => page.evaluate(() => document.getElementById('home').style.translate);
+    expect(await shift()).toBe('');
+    await page.clock.runFor('03:00');
+    expect(await shift()).toBe('4px');
+    await page.clock.runFor('03:00');
+    expect(await shift()).toBe('4px 4px');
+    await press(page, 'Escape');   // ambient mode started after 5 idle minutes; any button returns
+    await press(page, 's');
+    await page.locator('[data-pref="shift"][data-val="false"]').click();
+    expect(await shift()).toBe('');
+  });
+
   test('colour buttons can be remapped, even to open an app', async ({ page }) => {
     await openApp(page);
     await expect(page.locator('#keyHints')).toHaveText('1 Theme2 Pattern3 Ambient4 Profiles');
@@ -653,6 +668,7 @@ test.describe('back up and restore', () => {
     expect(Object.keys(await page.evaluate(() => window.__files))).toEqual(['removable_sda1/halftone-settings.json']);
     await page.locator('[data-theme="moss"]').click();
     await page.locator('[data-bact="usbLoad"]').click();
+    await expect(page.locator('[data-bact="usbLoad"]')).toHaveText('Press OK again to replace all settings');
     await page.locator('[data-bact="usbLoad"]').click();
     await expect(page.locator('#toast')).toHaveText('Settings loaded: 3 profiles');
     expect(await theme(page)).toBe('#dcc8a8');

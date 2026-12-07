@@ -474,3 +474,14 @@ test.describe('backup', () => {
     assert.throws(() => HC.importSettings('not json', defaultsFor), /isn't a Halftone backup/);
   });
 });
+
+test('pixel shift walks a small loop, one step at a time', () => {
+  const pts = Array.from({ length: 10 }, (_, n) => HC.pixelShift(n));
+  assert.deepEqual(pts[0], { x: 0, y: 0 });
+  assert.deepEqual(pts[9], pts[0]);                       // loops
+  assert.equal(new Set(pts.slice(0, 9).map((p) => `${p.x},${p.y}`)).size, 9);
+  for (let i = 1; i < pts.length; i++) {
+    assert.ok(Math.abs(pts[i].x - pts[i - 1].x) <= 4 && Math.abs(pts[i].y - pts[i - 1].y) <= 4, 'never jumps across');
+  }
+  assert.deepEqual(HC.pixelShift(2, 6), { x: 6, y: 6 });
+});

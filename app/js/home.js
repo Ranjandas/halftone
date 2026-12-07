@@ -55,3 +55,12 @@ function weather(){
   $('wDays').innerHTML=w.d.map(([i,hi,lo,date])=>`<div class="flex flex-col items-center gap-1 text-[22px]"><span class="soft">${weekday(date)}</span>${svg(i,36)}<span class="tnum">${deg(hi)} <span class="soft">${deg(lo)}</span></span></div>`).join('');
   $('aW').innerHTML=st.show.weather&&has?`<span style="color:var(--c3)">${svg(w.i,48)}</span>${deg(w.t)} · ${w.c} in ${place().name}`:'';
 }
+
+// ---- OLED care: every 3 minutes the home screen glides a few pixels along a small loop ----
+let shiftN=0;
+function pixelShift(){
+  const p=st.shift?HC.pixelShift(shiftN):{x:0,y:0};
+  // `translate` is separate from the transform that scrolls #home, and only moves a composited layer
+  home.style.translate=p.x||p.y?`${p.x}px ${p.y}px`:'';
+}
+setInterval(()=>{shiftN++;pixelShift()},3*60e3);

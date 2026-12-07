@@ -71,7 +71,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 @media (prefers-reduced-motion:reduce){.b{animation-play-state:paused}.f{transition:none}}
 /* ---- v4: posters, ambient, profiles, move mode, scrolling ---- */
 /* scrolling glides; the E-ink steps motion setting keeps the stepped page turn */
-#home,#panel{transition:transform .32s cubic-bezier(.2,.7,.25,1);will-change:transform}
+#home,#panel{transition:transform .32s cubic-bezier(.2,.7,.25,1),translate 4s linear;will-change:transform}
 .eink #home,.eink #panel{transition:transform .3s steps(3)}
 #home{position:absolute;left:0;top:0;width:1920px;min-height:1080px;box-sizing:border-box;padding:64px 104px 72px;display:flex;flex-direction:column;gap:28px}
 @keyframes rain{to{-webkit-mask-position:0 56px;mask-position:0 56px}}
