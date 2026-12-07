@@ -636,3 +636,13 @@ test('tunerSource finds the TV tuner so Live TV can switch back to it', () => {
   assert.equal(HC.tunerSource({ connected: [{ type: 'HDMI', number: 1 }] }), null);
   assert.equal(HC.tunerSource(null), null);
 });
+
+test('ambientStage dims ambient mode, then hands the screen back to the TV', () => {
+  assert.equal(HC.ambientStage(0, 60), 'bright');
+  assert.equal(HC.ambientStage(29, 60), 'bright');
+  assert.equal(HC.ambientStage(30, 60), 'dim');
+  assert.equal(HC.ambientStage(60, 60), 'off');
+  assert.equal(HC.ambientStage(15, 30), 'dim');
+  assert.equal(HC.ambientStage(600, 0), 'dim');
+  assert.equal(HC.ambientStage(5, '0'), 'bright');
+});

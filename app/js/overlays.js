@@ -6,12 +6,13 @@ let layer='home';
 const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl,calp:calEl,ask:askEl,pin:pinEl,addapp:addEl,pins:pinsEl};
 function show(name,focusSel){
   for(const k of ['settings','who','amb','place','calp','ask','pin','addapp','pins'])layers[k].classList.toggle('off',k!==name);
-  if(layer==='amb'&&name!=='amb')resetSession();
+  const wasAmb=layer==='amb';
+  if(wasAmb&&name!=='amb'){resetSession();ambientEnd()}
   layer=name;ambOn=name==='amb';
   home.style.visibility=name==='amb'?'hidden':'';
   if(name==='settings'){$('panel').style.transform='';$('panel').dataset.off=0;renderSettings()}
   if(name==='who')$('whoList').innerHTML=profiles().map(p=>`<button class="f rounded-[28px] p-6 flex flex-col items-center gap-5 text-[34px]" style="color:var(--ink);--hi:var(--c${p.ink%5+1})" data-prof="${p.id}">${avatar(p)}<span>${esc(p.name)}</span></button>`).join('');
-  if(name==='amb'){shift();flash()}
+  if(name==='amb'){shift();flash();if(!wasAmb)ambientStart()}
   if(name==='place')renderPlaces('')
   if(name==='addapp')renderAddApps();
   if(name==='pins')renderPins();
@@ -20,6 +21,21 @@ function show(name,focusSel){
   (sc.querySelector(focusSel||'.f'))?.focus({preventScroll:true});
 }
 let ambOn=false;
+
+// ---- ambient mode and the TV's screensaver (OLED care) ----
+// While ambient mode shows, the TV's own screensaver is held off so it doesn't cover the clock. Ambient mode dims
+// after a while and, once its time is up (Settings › Ambient mode lasts), goes black and hands the screensaver
+// back to the TV. webapis (Samsung's product API) is only on the TV.
+const tvScreenSaver=on=>{try{const a=webapis.appcommon;a.setScreenSaver(on?a.AppCommonScreenSaverState.SCREEN_SAVER_ON:a.AppCommonScreenSaverState.SCREEN_SAVER_OFF,()=>note('screensaver',on?'on':'off'),e=>note('screensaver failed',e))}catch(e){}};
+let ambT0=0,ambTick=null;
+function ambientStage(){
+  const now=HC.ambientStage((Date.now()-ambT0)/60000,+st.ambFor);
+  if(ambEl.dataset.stage===now)return;
+  ambEl.dataset.stage=now;stage.classList.toggle('sleep',now==='off');
+  if(now==='off'){tvScreenSaver(true);clearInterval(ambTick);ambTick=null}
+}
+function ambientStart(){ambT0=Date.now();delete ambEl.dataset.stage;tvScreenSaver(false);ambientStage();clearInterval(ambTick);ambTick=setInterval(ambientStage,30000)}
+function ambientEnd(){clearInterval(ambTick);ambTick=null;delete ambEl.dataset.stage;stage.classList.remove('sleep');tvScreenSaver(true)}
 function shift(){const n=HC.ambientNudge();$('ambClk').style.transform=`translate(${n.x}px,${n.y}px)`}
 let tt;function toast(m,ms=1800){const e=$('toast');e.textContent=m;e.classList.remove('off');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('off'),ms)}
 function rerender(sel){apply();renderHome();save();renderSettings();setEl.querySelector(sel)?.focus({preventScroll:true})}

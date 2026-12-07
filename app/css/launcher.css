@@ -86,6 +86,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 .key{display:inline-block;width:20px;height:20px;border-radius:50%;margin-right:10px;vertical-align:-2px;border:2px solid var(--ink)}
 .ov{position:absolute;inset:0;transition:opacity .25s steps(2)}.ov.off{opacity:0;pointer-events:none}
 #amb .clk{transition:transform 1s steps(4)}
+/* ambient mode dims after a while, then goes black (OLED pixels off) and stops every animation */
+#amb::after{content:'';position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 4s steps(8)}
+#amb[data-stage=dim]::after{opacity:.55}#amb[data-stage=off]::after{opacity:1}
+#stage.sleep *{animation-play-state:paused!important}
 .av{width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 72px Literata,serif;color:var(--ink);background:color-mix(in srgb,var(--hi) 60%,var(--paper));border:2px solid var(--ink)}
 .swp[aria-pressed=true]{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--ink)}
 #pinDots .pd{width:28px;height:28px;border-radius:50%;border:3px solid var(--ink)}#pinDots .pd.on{background:var(--ink)}

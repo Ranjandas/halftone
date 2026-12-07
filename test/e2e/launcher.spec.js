@@ -280,6 +280,27 @@ test.describe('features', () => {
     await expect(page.locator('#amb')).not.toHaveClass(/off/);
   });
 
+  test('ambient mode dims, then goes black and hands the screensaver back to the TV', async ({ page }) => {
+    await page.clock.install();
+    await page.addInitScript(() => {
+      window.__saver = [];
+      window.webapis = { appcommon: { AppCommonScreenSaverState: { SCREEN_SAVER_OFF: 0, SCREEN_SAVER_ON: 1 }, setScreenSaver: (v, ok) => { window.__saver.push(v); ok && ok(); } } };
+    });
+    await openApp(page);
+    await press(page, '3');
+    await expect(page.locator('#amb')).toHaveAttribute('data-stage', 'bright');
+    expect(await page.evaluate(() => window.__saver)).toEqual([0]);
+    await page.clock.fastForward('30:30');
+    await expect(page.locator('#amb')).toHaveAttribute('data-stage', 'dim');
+    await page.clock.fastForward('30:00');
+    await expect(page.locator('#amb')).toHaveAttribute('data-stage', 'off');
+    await expect(page.locator('#stage')).toHaveClass(/sleep/);
+    expect(await page.evaluate(() => window.__saver)).toEqual([0, 1]);
+    await press(page, 'ArrowLeft');
+    await expect(page.locator('#amb')).toHaveClass(/off/);
+    await expect(page.locator('#stage')).not.toHaveClass(/sleep/);
+  });
+
   test('profiles keep separate settings', async ({ page }) => {
     await openApp(page);
     await press(page, '4');

@@ -538,6 +538,17 @@
     return off;
   }
 
+  /**
+   * How ambient mode looks after it has been on for `mins` minutes, to spare an OLED panel: 'bright' at first,
+   * 'dim' from halfway (at most 30 minutes in), and 'off' (black, handed back to the TV) once `limit` minutes
+   * have passed. A limit of 0 means ambient mode stays on, dimmed after 30 minutes.
+   */
+  function ambientStage(mins, limit) {
+    const lim = Number(limit) > 0 ? Number(limit) : 0;
+    if (lim && mins >= lim) return 'off';
+    return mins >= Math.min(30, lim ? lim / 2 : 30) ? 'dim' : 'bright';
+  }
+
   /** A small random nudge for the ambient clock, so no pixel stays lit in one place. */
   function ambientNudge(random = Math.random, range = { x: 130, y: 100 }) {
     return {
@@ -802,6 +813,6 @@
     placeKey, parsePlaces, formatLocalTime, parseForecast, needsRefresh, weatherStatus,
     parseIcs, eventStart, calendarLine, calendarUrl,
     STORAGE_KEY, SETTINGS_VERSION, LEGACY_KEYS, settingsDiff, loadStore,
-    pixelShift, moveTile, pickNext, scrollOffset, ambientNudge, remoteAction,
+    pixelShift, moveTile, pickNext, scrollOffset, ambientNudge, ambientStage, remoteAction,
   };
 });

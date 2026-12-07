@@ -33,6 +33,7 @@ function renderSettings(){
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Weather location</span><button class="f glass rounded-full px-6 py-3 text-[23px] flex items-center gap-3" style="color:var(--ink)" data-act="place"><span class="ico">${svg('pin',28)}</span>${esc(place().name)} · Change</button></div>`
     +seg('Pixel shift (OLED care)','shift',[['true','On'],['false','Off']])
     +seg('Ambient mode after','ambient',[['off','Never'],['1','1 min'],['5','5 min'],['15','15 min']])
+    +seg('Ambient mode lasts','ambFor',[['30','30 min'],['60','1 h'],['120','2 h'],['0','Always']])
     +seg('Gentle wind-down','wind',[['true','On'],['false','Off']])
     +seg('Quiet hours from','quietFrom',[['20','8 pm'],['21','9 pm'],['22','10 pm'],['23','11 pm'],['0','12 am']])
     +seg('Quiet hours until','quietTo',[['5','5 am'],['6','6 am'],['7','7 am'],['8','8 am']])
