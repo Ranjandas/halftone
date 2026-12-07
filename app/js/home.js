@@ -96,11 +96,11 @@ function loadIcons(){
 }
 /** Redraw a logo as round dots in one ink: darker parts of the logo get bigger dots, like newsprint. */
 function printIcon(pic,ink){
-  const N=88,cell=4,c=document.createElement('canvas');c.width=c.height=N;
+  const N=88,cell=8,c=document.createElement('canvas');c.width=c.height=N;
   const x=c.getContext('2d');x.drawImage(pic,0,0,N,N);
   const px=x.getImageData(0,0,N,N).data;   // throws when the image is off-limits
   const lum=HC.iconDarkness(px,N,cell);
   x.clearRect(0,0,N,N);x.fillStyle=ink;
-  for(let i=0;i<lum.length;i++){const r=lum[i]*cell*.74;if(r<.4)continue;x.beginPath();x.arc((i%(N/cell))*cell+cell/2,Math.floor(i/(N/cell))*cell+cell/2,r,0,7);x.fill()}
+  for(let i=0;i<lum.length;i++){const r=lum[i]*cell*.72;if(r<1)continue;x.beginPath();x.arc((i%(N/cell))*cell+cell/2,Math.floor(i/(N/cell))*cell+cell/2,r,0,7);x.fill()}
   return c.toDataURL('image/png');
 }

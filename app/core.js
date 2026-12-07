@@ -695,26 +695,30 @@
 
   /**
    * How much ink each cell of a logo needs, 0 to 1, from its RGBA pixels (size x size).
-   * Transparent pixels count as paper. A logo on a dark full-bleed background is inverted,
-   * so the mark itself is what gets printed rather than a solid block.
+   * The logo's plate (the colour around its edge) counts as paper, so only the mark is printed,
+   * whether it is light on dark or dark on light. On a transparent icon the shape itself is the mark.
+   * Values are stretched to the logo's own range and the mid-tones lifted, so the mark prints solid.
    */
   function iconDarkness(px, size, cell) {
-    const n = size / cell;
-    const dark = (i) => { const a = px[i + 3] / 255; return a * (1 - (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255); };
-    let edge = 0; let edges = 0;
-    for (let k = 0; k < size; k++) for (const [x, y] of [[k, 0], [k, size - 1], [0, k], [size - 1, k]]) { edge += dark((y * size + x) * 4); edges++; }
-    const invert = edge / edges > 0.5;
+    const n = Math.floor(size / cell);
+    let r = 0; let g = 0; let b = 0; let a = 0; let edges = 0;
+    for (let k = 0; k < size; k++) for (const [x, y] of [[k, 0], [k, size - 1], [0, k], [size - 1, k]]) {
+      const i = (y * size + x) * 4; const al = px[i + 3] / 255;
+      r += px[i] * al; g += px[i + 1] * al; b += px[i + 2] * al; a += al; edges++;
+    }
+    const plate = a / edges > 0.5 ? [r / a, g / a, b / a] : null;
+    const ink = (i) => {
+      const al = px[i + 3] / 255;
+      if (!plate) return al;
+      const d = Math.hypot(px[i] - plate[0], px[i + 1] - plate[1], px[i + 2] - plate[2]) / 255;
+      return Math.min(1, d * 1.6) * al;
+    };
     const out = new Array(n * n).fill(0);
     for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
       let sum = 0;
-      for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
-        const i = ((cy * cell + y) * size + cx * cell + x) * 4;
-        const d = dark(i);
-        sum += invert ? (px[i + 3] / 255) - d : d;
-      }
+      for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) sum += ink(((cy * cell + y) * size + cx * cell + x) * 4);
       out[cy * n + cx] = Math.max(0, Math.min(1, sum / (cell * cell)));
     }
-    // stretch so the darkest part of the logo prints solid, and lift the mid-tones so the mark reads clearly
     const peak = Math.max(...out);
     return peak > 0 ? out.map((v) => Math.pow(v / peak, 0.6)) : out;
   }
