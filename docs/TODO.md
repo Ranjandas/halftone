@@ -36,3 +36,4 @@ Open work is tracked as [GitHub issues](https://github.com/Ranjandas/halftone/is
 - [x] Colour buttons can be remapped per profile, including to open an app (#20)
 - [x] Editable profiles: rename, picture, colour, Kids on or off, add and remove, and an optional Kids PIN (#18)
 - [x] Back up and restore all settings: USB drive on the TV, a file in a browser, or a web link (#22)
+- [x] OLED care: the home screen shifts a few pixels every 3 minutes (#25)

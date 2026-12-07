@@ -532,6 +532,17 @@
     };
   }
 
+  /**
+   * OLED care: where the home screen sits at a step of its slow pixel shift. It walks a 3 x 3 grid of
+   * offsets `step` pixels apart (in a loop, never jumping across), so no edge or letter stays on the same
+   * pixels for long. Returns { x, y }.
+   */
+  const SHIFT_PATH = [[0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  function pixelShift(n, step = 4) {
+    const [x, y] = SHIFT_PATH[((n % SHIFT_PATH.length) + SHIFT_PATH.length) % SHIFT_PATH.length];
+    return { x: x * step, y: y * step };
+  }
+
   /** Remote keys: Samsung key codes, with keyboard stand-ins for the browser demo. */
   function remoteAction(key, keyCode) {
     const dirs = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' };
@@ -602,6 +613,6 @@
     placeKey, parsePlaces, formatLocalTime, parseForecast, needsRefresh, weatherStatus,
     parseIcs, eventStart, calendarLine, calendarUrl,
     STORAGE_KEY, SETTINGS_VERSION, LEGACY_KEYS, settingsDiff, loadStore,
-    moveTile, pickNext, scrollOffset, ambientNudge, remoteAction,
+    pixelShift, moveTile, pickNext, scrollOffset, ambientNudge, remoteAction,
   };
 });

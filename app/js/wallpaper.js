@@ -27,6 +27,7 @@ function apply(){
   $('wp').classList.toggle('smooth',pk==='none');
   $('wp').classList.toggle('still',st.motion==='still');stage.classList.toggle('eink',st.motion==='eink');
   r.setProperty('--ease',st.motion==='eink'?'steps(14,jump-none)':'ease-in-out');r.setProperty('--spd',st.motion==='eink'?'.7':'1');
+  pixelShift();
   document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('hide',!st.show[el.dataset.sec]));
   tick();weather();
 }
