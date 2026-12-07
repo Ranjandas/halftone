@@ -27,3 +27,4 @@ Open work is tracked as [GitHub issues](https://github.com/Ranjandas/halftone/is
 - [x] Literata and Figtree bundled in `app/fonts/`, so the TV needs no internet for type (#5)
 - [x] `app/index.html` split into styles (`app/css/`) and one script per area (`app/js/`) (#11)
 - [x] Settings saved as changes from the defaults, with a version and migration from v0.2 (#10)
+- [x] Weather provider chosen: Open-Meteo, free and keyless ([docs/weather.md](weather.md)) (#12)
