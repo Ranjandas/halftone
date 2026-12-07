@@ -138,13 +138,30 @@ function openInput(key){
 // 2. watch the opened app, and when it stops being active while Halftone is hidden, bring Halftone back.
 let childApp=null;
 function openAsChild(id,label){
-  childApp=id;
+  childApp=id;watchChild(id);
   const fallback=e=>{note('group launch failed '+id,e);launchId(id,label)};
   try{
     const ac=new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default',null,null,null,null,'GROUP');
     tizen.application.launchAppControl(ac,id,()=>note('group launched',id),fallback);
   }catch(e){fallback(e)}
 }
+// 3. Halftone keeps running while hidden, so check every 2 s whether the opened app is still running;
+//    once it has closed (Back/Exit), come back to the front.
+let childPoll=null,childSeen=false;
+function stopChildPoll(){clearInterval(childPoll);childPoll=null}
+function watchChild(id){
+  stopChildPoll();childSeen=false;let checks=0;
+  childPoll=setInterval(()=>{
+    if(++checks>7200||childApp!==id){stopChildPoll();return}
+    try{tizen.application.getAppsContext(list=>{
+      const running=list.some(c=>c.appId===id);
+      if(checks===2)note('contexts',list.map(c=>c.appId).join(' '));
+      if(running){childSeen=true;return}
+      if(childSeen&&document.visibilityState==='hidden'){stopChildPoll();childApp=null;note('returning','poll');launchId(SELF_ID,'Halftone')}
+    },e=>{note('contexts failed',e);stopChildPoll()})}catch(e){note('contexts threw',e);stopChildPoll()}
+  },2000);
+}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&childSeen&&!childPoll)childApp=null});
 try{tizen.application.addAppStatusChangeListener((appId,active)=>{
   note('status',appId+(active?' active':' inactive'));
   if(appId===childApp&&!active&&document.visibilityState==='hidden'){childApp=null;note('returning','');launchId(SELF_ID,'Halftone')}
