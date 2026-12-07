@@ -74,7 +74,7 @@ function openApp(name){
   if(layer==='home')setTimeout(renderHomeKeepFocus,400);
   if(!id){toast(`Opening ${name}…`);return}
   toast(`Opening ${name}…`);
-  try{tizen.application.launch(id,null,()=>toast(`Couldn't open ${name}`))}catch(e){toast(`Couldn't open ${name}`)}
+  openAsChild(id,name);
 }
 
 /** Re-render the home rows, keeping focus on the same app (the recent row reorders when an app opens). */
@@ -130,3 +130,21 @@ function openInput(key){
   try{tizen.tvwindow.setSource(x.source,()=>{note('source set',x.key);watch()},e=>{note('setSource failed',e);watch()},'MAIN')}
   catch(e){note('setSource threw',e);watch()}
 }
+
+// ---- coming back to Halftone when an app closes ----
+// Samsung sends Back/Exit in an app to its own launcher. Two ways round it, both tried:
+// 1. open the app in Halftone's task group (launch mode GROUP), so closing it returns to the caller;
+// 2. watch the opened app, and when it stops being active while Halftone is hidden, bring Halftone back.
+let childApp=null;
+function openAsChild(id,label){
+  childApp=id;
+  const fallback=e=>{note('group launch failed '+id,e);launchId(id,label)};
+  try{
+    const ac=new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default',null,null,null,null,'GROUP');
+    tizen.application.launchAppControl(ac,id,()=>note('group launched',id),fallback);
+  }catch(e){fallback(e)}
+}
+try{tizen.application.addAppStatusChangeListener((appId,active)=>{
+  note('status',appId+(active?' active':' inactive'));
+  if(appId===childApp&&!active&&document.visibilityState==='hidden'){childApp=null;note('returning','');launchId(SELF_ID,'Halftone')}
+})}catch(e){note('status listener failed',e)}
