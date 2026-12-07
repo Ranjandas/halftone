@@ -74,6 +74,9 @@ function openApp(name){
   if(layer==='home')setTimeout(renderHomeKeepFocus,400);
   if(!id){toast(`Opening ${name}…`);return}
   toast(`Opening ${name}…`);
+  // the TV viewer shows whatever source was last on, so Live TV switches back to the tuner first
+  const tuner=id==='org.tizen.tv-viewer'&&HAS_SOURCES&&HC.tunerSource(sources);
+  if(tuner){watchSource(tuner,name);return}
   openAsChild(id,name);
 }
 
@@ -127,8 +130,12 @@ function openInput(key){
   toast(`Switching to ${x.label}…`);
   if(!HAS_SOURCES)return;
   // the TV's viewer is always running underneath; set its source, open it, then step aside so it shows
-  const watch=()=>launchId('org.tizen.tv-viewer',x.label,hideSelf);
-  try{tizen.tvwindow.setSource(x.source,()=>{note('source set',x.key);watch()},e=>{note('setSource failed',e);watch()},'MAIN')}
+  watchSource(x.source,x.label);
+}
+/** Set the TV viewer's source, open the viewer, then step aside so it shows. */
+function watchSource(source,label){
+  const watch=()=>launchId('org.tizen.tv-viewer',label,hideSelf);
+  try{tizen.tvwindow.setSource(source,()=>{note('source set',label);watch()},e=>{note('setSource failed',e);watch()},'MAIN')}
   catch(e){note('setSource threw',e);watch()}
 }
 

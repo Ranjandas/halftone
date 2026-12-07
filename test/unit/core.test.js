@@ -629,3 +629,10 @@ test('inputList turns the TV\'s sources into the Inputs row', () => {
   assert.deepEqual(named.map((i) => [i.label, i.detail]), [['HDMI 2', 'Apple TV'], ['HDMI 3', 'No signal']]);
   assert.deepEqual(HC.inputList(null), []);
 });
+
+test('tunerSource finds the TV tuner so Live TV can switch back to it', () => {
+  const tv = { type: 'TV', number: 1 };
+  assert.equal(HC.tunerSource({ connected: [{ type: 'HDMI', number: 1 }, tv] }), tv);
+  assert.equal(HC.tunerSource({ connected: [{ type: 'HDMI', number: 1 }] }), null);
+  assert.equal(HC.tunerSource(null), null);
+});

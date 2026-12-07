@@ -386,6 +386,12 @@
     return out;
   }
 
+  /** The TV tuner among the connected sources (the TV's own object), so Live TV can switch back to it. */
+  function tunerSource(videoSource) {
+    const connected = (videoSource && Array.isArray(videoSource.connected)) ? videoSource.connected : [];
+    return connected.find(s => s && s.type === 'TV') || null;
+  }
+
   /** When an event starts, as a Date in the TV's time zone. */
   const eventStart = (e) => (e.utc ? new Date(Date.UTC(e.y, e.mo - 1, e.d, e.h, e.mi)) : new Date(e.y, e.mo - 1, e.d, e.h, e.mi));
 
@@ -789,7 +795,7 @@
 
   return {
     BACKUP_KIND, BACKUP_FILE, exportSettings, importSettings,
-    normaliseName, findInstalledApp, KNOWN_APPS, inputList, ROW_MODES, MAX_RECENT, recordRecent, rowApps, agoText, appCatalog, shortAppName, cleanAdded, addableApps, appInitials, iconDarkness,
+    normaliseName, findInstalledApp, KNOWN_APPS, inputList, tunerSource, ROW_MODES, MAX_RECENT, recordRecent, rowApps, agoText, appCatalog, shortAppName, cleanAdded, addableApps, appInitials, iconDarkness,
     DAYPART, DAY_THEMES, sunTimes, dayPartBounds, dayPartAt, dayPartMiddle, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, MAX_PROFILES, DEFAULT_PROFILES, AVATARS, validPin, needsPin, cleanName, newProfileId, canRemoveProfile, canToggleKids, COLOURS, KEY_ACTIONS, DEFAULT_KEYS, keyChoices, keyMap, sessionStart,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,
