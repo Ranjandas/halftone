@@ -9,6 +9,7 @@ const POSTER=[
   '<i style="width:300px;height:300px;border-radius:50%;background:var(--b);left:-70px;top:60px"></i><i style="width:180px;height:180px;border-radius:50%;background:var(--k);left:200px;top:-50px"></i>',
   '<i style="width:110px;height:110px;border-radius:50%;background:var(--b);left:40px;top:24px"></i><i style="width:110px;height:110px;border-radius:50%;background:var(--k);left:130px;top:70px"></i><i style="width:110px;height:110px;border-radius:50%;background:var(--b);left:220px;top:24px"></i>'];
 function renderHome(){
+  $('keyHints').innerHTML=KEYS.filter(([c])=>st.keys[c]!=='none').map(([c,,ink,n])=>`<span><i class="key" style="background:${ink}"></i>${n} ${esc(keyLabel(st.keys[c]))}</span>`).join('');
   const p=PROFILES.find(x=>x[0]===store.cur);
   $('profChip').style.setProperty('--hi',`var(--c${p[2]+1})`);
   $('profChip').innerHTML=`<span class="av" style="width:52px;height:52px;font-size:28px;--hi:var(--c${p[2]+1})">${p[1][0]}</span><span>${p[1]}</span>`;

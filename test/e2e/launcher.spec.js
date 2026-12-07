@@ -220,6 +220,25 @@ test.describe('features', () => {
     await expect(page.locator('#toast')).toContainText('Pattern:');
   });
 
+  test('colour buttons can be remapped, even to open an app', async ({ page }) => {
+    await openApp(page);
+    await expect(page.locator('#keyHints')).toHaveText('1 Theme2 Pattern3 Ambient4 Profiles');
+    await press(page, 's');
+    const red = page.locator('[data-key="red"]');
+    for (let i = 0; i < 8; i++) await red.click();
+    await expect(red).toContainText('Netflix');
+    const blue = page.locator('[data-key="blue"]');
+    while (!(await blue.textContent()).includes('Nothing')) await blue.click();
+    await press(page, 'Escape');
+    await expect(page.locator('#keyHints')).toHaveText('1 Netflix2 Pattern3 Ambient');
+    await press(page, '1');
+    await expect(page.locator('#toast')).toHaveText('Opening Netflix…');
+    await press(page, '4');
+    await expect(page.locator('#who')).toHaveClass(/off/);
+    await page.reload();
+    await expect(page.locator('#keyHints')).toHaveText('1 Netflix2 Pattern3 Ambient');
+  });
+
   test('ambient mode opens with yellow and any button returns', async ({ page }) => {
     await openApp(page);
     await press(page, '3');

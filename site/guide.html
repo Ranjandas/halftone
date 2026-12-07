@@ -57,6 +57,7 @@
     <tr><td><span class="rk" style="background:#3d6fc4"></span>Blue</td><td><span class="key">4</span></td><td>Switch profile</td></tr>
     <tr><td>Settings tile</td><td><span class="key">S</span></td><td>Open settings</td></tr>
   </tbody></table>
+  <p>The colour buttons above are the defaults. Change them under <strong>Settings › Colour buttons</strong>: press OK on a button to step through Theme, Pattern, Motion, Ambient, Profiles, Settings, any app, or Nothing. Each profile keeps its own, and the hints at the bottom of the home screen follow.</p>
 </section>
 
 <section id="settings">
@@ -109,7 +110,12 @@
 
 <section id="data">
   <h2>Your data</h2>
-  <p>Settings are stored on the TV and never leave it. Halftone sends nothing to any server. It only loads its typefaces from Google Fonts.</p>
+  <p>Settings are stored on the TV and never leave it. The typefaces ship inside the app. Halftone talks to the internet only for these:</p>
+  <ul>
+    <li><strong>Weather:</strong> the rounded coordinates of your weather location go to <a href="https://open-meteo.com/">Open-Meteo</a> every half hour, and the town you type goes to its place search.</li>
+    <li><strong>Detect from internet address</strong>, only when you press it: <a href="https://ipapi.co/">ipapi.co</a> sees the TV's internet address and returns a rough location.</li>
+    <li><strong>Calendar line</strong>, only if you add one: the TV downloads your iCal link every half hour.</li>
+  </ul>
 </section>
 </article>
 </div>

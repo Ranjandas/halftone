@@ -419,3 +419,10 @@ test.describe('calendar line', () => {
     assert.equal(HC.calendarUrl('my calendar'), '');
   });
 });
+
+test('colour button choices and saved maps', () => {
+  assert.deepEqual(HC.keyChoices(['Netflix']), ['theme', 'pattern', 'motion', 'ambient', 'profiles', 'settings', 'app:Netflix', 'none']);
+  assert.deepEqual(HC.keyMap(undefined, []), HC.DEFAULT_KEYS);
+  assert.deepEqual(HC.keyMap({ red: 'app:Netflix', green: 'app:Gone', yellow: 'none', blue: 'bogus' }, ['Netflix']),
+    { red: 'app:Netflix', green: 'pattern', yellow: 'none', blue: 'profiles' });
+});
