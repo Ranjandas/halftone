@@ -1,0 +1,89 @@
+/* typefaces ship in the app (fonts/, SIL Open Font License), so the TV paints them offline on first run.
+   Latin subsets of the variable fonts: Literata wght 300-500 with optical sizes, Figtree wght 400-600. */
+@font-face{font-family:Literata;font-style:normal;font-weight:300 500;font-display:block;src:url(../fonts/literata.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-style:normal;font-weight:400 600;font-display:block;src:url(../fonts/figtree.woff2) format("woff2")}
+/* VOICE   quiet and restful, like a printed page left on the coffee table
+   IDEA    a sheet of colour e-paper (Kaleido-style): matte stock, muted inks, a halftone screen
+   PICTURE slow ink blooms printed through a dot screen, drifting or refreshing in e-ink steps
+   COLOUR  one paper + one ink + five muted process inks per theme; focus = inverted ink block
+   LAYOUT  1920x1080 stage scaled to fit, 5% safe area: time left, weather right, rows at bottom */
+html{--fibre-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .44 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtree,system-ui,sans-serif}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--paper);color:var(--ink);transition:background .6s,color .6s}
+.serif{font-family:Literata,Georgia,serif}
+#wp{position:absolute;inset:0;overflow:hidden}
+#inks{position:absolute;inset:-400px;transform:rotate(var(--rot,15deg));filter:saturate(var(--sat,.85));-webkit-mask:var(--pm);mask:var(--pm)}
+#inks .b{margin:400px 0 0 400px}
+.pv{box-sizing:border-box;width:100%;align-self:stretch;height:64px;border-radius:12px;background:var(--paper);border:2px solid var(--rule);overflow:hidden;position:relative}
+.pv i{position:absolute;inset:-30px;transform:rotate(var(--rot));background:linear-gradient(120deg,var(--c1),var(--c2) 50%,var(--c3));-webkit-mask:var(--pm);mask:var(--pm)}
+.b{position:absolute;width:1000px;height:1000px;border-radius:50%;filter:blur(70px);opacity:var(--bo,.75);will-change:transform;transition:background 1s;
+  animation:var(--an) calc(var(--d) * var(--spd,1)) var(--ease,ease-in-out) infinite alternate}
+@keyframes f1{0%{transform:translate(-300px,-250px) scale(1)}50%{transform:translate(500px,100px) scale(1.25)}100%{transform:translate(150px,450px) scale(.9)}}
+@keyframes f2{0%{transform:translate(1200px,-300px) scale(1.1)}50%{transform:translate(700px,300px) scale(.85)}100%{transform:translate(1300px,500px) scale(1.2)}}
+@keyframes f3{0%{transform:translate(400px,600px) scale(.9)}50%{transform:translate(-200px,300px) scale(1.2)}100%{transform:translate(800px,-100px) scale(1)}}
+@keyframes f4{0%{transform:translate(1000px,700px) scale(1.2) rotate(0)}100%{transform:translate(200px,-200px) scale(.8) rotate(90deg)}}
+@keyframes f5{0%{transform:translate(600px,100px) scale(.6)}100%{transform:translate(1100px,350px) scale(1.1)}}
+.still .b{animation-play-state:paused}
+/* TV render path. Measured on an S90H (Chromium 130, armv7), Flowing motion ran at ~6 fps on the desktop path:
+   - masking, filtering or blending over the moving blobs re-rasterises the whole 2.7k sheet every frame, so on the
+     TV the dot screen is a still paper layer with holes (#scr, mask-composite) laid over the inks, the paper fibre
+     is printed onto that layer instead of multiplied over everything, and the 70px blurring and saturation filters are dropped;
+   - the GPU is fill-rate bound, so the five blobs are a little smaller (820px).
+   Result: 58-60 fps with Flowing motion. The web demo keeps the original path. */
+#scr{display:none}
+.tv #scr{display:block;position:absolute;inset:-400px;transform:rotate(var(--rot,15deg));pointer-events:none;background:var(--fibre-img),var(--paper);background-blend-mode:multiply;
+  -webkit-mask:linear-gradient(#000 0 0),var(--pm);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0),var(--pm);mask-composite:exclude}
+.tv .smooth #scr,.tv #fibre{display:none}
+.tv #inks{filter:none;-webkit-mask:none;mask:none}
+.tv .b{filter:none;width:820px;height:820px;--fade:74%}
+/* a filter on the moving wallpaper would re-rasterise it every frame too; tint it with a still layer instead */
+.tv .warm #wp{filter:none}.tv .warm #wp::after{content:"";position:absolute;inset:0;background:rgba(110,62,18,.16)}
+/* halftone screen: paper-coloured sheet with round holes; the inks show through as dots */
+#fibre{position:absolute;inset:0;opacity:var(--fo,.5);mix-blend-mode:multiply;background-image:var(--fibre-img)}
+#wash{position:absolute;inset:0;background:radial-gradient(ellipse 900px 640px at 18% 26%,var(--paper) 0%,transparent 70%),linear-gradient(0deg,var(--paper) 0%,transparent 30%);opacity:.8}
+#flash{position:absolute;inset:0;background:var(--ink);opacity:0;pointer-events:none;z-index:50}
+#flash.go{animation:flash .45s steps(3)}@keyframes flash{0%{opacity:0}33%{opacity:.9}66%{opacity:.15;background:var(--paper)}100%{opacity:0}}
+.glass{background:var(--card);border:2px solid var(--rule)}
+.f{outline:none;transition:transform .15s steps(2),background .15s steps(2);cursor:pointer}
+/* coloured e-ink: every control carries its own ink (--hi); resting = faint tint, focused = printed halftone fill */
+.f{--hi:var(--accent)}
+.tint{background:color-mix(in srgb,var(--hi) var(--tintp,13%),var(--card))}
+.ico{color:color-mix(in srgb,var(--hi) 80%,var(--ink))}
+.f:focus{transform:scale(1.05);color:var(--ink)!important;background-color:color-mix(in srgb,var(--hi) var(--fillp,62%),var(--paper))!important;
+  background-image:radial-gradient(circle,color-mix(in srgb,var(--hi) 85%,var(--ink)) 1.1px,transparent 1.7px);background-size:6px 6px;
+  border-color:var(--ink)!important;box-shadow:0 0 0 4px var(--paper),0 0 0 7px color-mix(in srgb,var(--hi) 70%,var(--ink)),0 10px 0 -2px color-mix(in srgb,var(--hi) 45%,transparent);z-index:2}
+.f:focus .soft{color:inherit;opacity:.8}.f:focus .ico{color:var(--ink)}
+.soft{color:var(--soft)}
+.tnum{font-variant-numeric:tabular-nums lining-nums}
+.colon{color:var(--accent);animation:blink 2s steps(1) infinite}@keyframes blink{50%{opacity:.3}}
+.hide{display:none!important}
+#settings{transition:opacity .2s steps(2)}#settings.off{opacity:0;pointer-events:none}
+.sw{width:100%;height:96px;border-radius:14px;position:relative;overflow:hidden;border:2px solid rgba(0,0,0,.12)}
+.sw i{position:absolute;width:110px;height:110px;border-radius:50%;opacity:.85}
+.sw b{position:absolute;inset:0;background-image:radial-gradient(circle,transparent 2.4px,var(--p) 3.6px);background-size:7px 7px}
+.sw em{position:absolute;right:14px;bottom:8px;font:500 40px Literata,serif;font-style:normal}
+.tg{width:76px;height:42px;border-radius:99px;border:2px solid currentColor;position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:5px;left:5px;width:28px;height:28px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box;transition:transform .15s steps(2)}
+.on .tg{background:color-mix(in srgb,var(--accent) 55%,var(--paper))}.on .tg::after{transform:translateX(34px);background:var(--ink)}
+.seg[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 55%,var(--paper));color:var(--ink)!important;box-shadow:inset 0 0 0 2px var(--ink)}
+.f.seg:focus{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--accent)}
+#toast{transition:opacity .2s steps(2)}#toast.off{opacity:0}
+@media (prefers-reduced-motion:reduce){.b{animation-play-state:paused}.f{transition:none}}
+/* ---- v4: posters, ambient, profiles, move mode, scrolling ---- */
+/* scrolling glides; the E-ink steps motion setting keeps the stepped page turn */
+#home,#panel{transition:transform .32s cubic-bezier(.2,.7,.25,1);will-change:transform}
+.eink #home,.eink #panel{transition:transform .3s steps(3)}
+#home{position:absolute;left:0;top:0;width:1920px;min-height:1080px;box-sizing:border-box;padding:64px 104px 72px;display:flex;flex-direction:column;gap:28px}
+@keyframes rain{to{-webkit-mask-position:0 56px;mask-position:0 56px}}
+.rule{border-bottom:2px solid var(--rule)}
+.poster{position:relative;height:150px;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--a) 30%,var(--paper))}
+.poster i{position:absolute;display:block;-webkit-mask:radial-gradient(circle,#000 1.9px,transparent 2.8px) 0 0/6px 6px;mask:radial-gradient(circle,#000 1.9px,transparent 2.8px) 0 0/6px 6px}
+.poster .t{position:absolute;left:14px;bottom:14px;background:var(--paper);color:var(--ink);padding:4px 14px;border-radius:8px;font:500 28px Literata,serif}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar b{display:block;height:100%;background:color-mix(in srgb,var(--hi) 75%,var(--ink))}
+.moving{outline:3px dashed var(--ink)!important;outline-offset:6px;transform:translateY(-14px) scale(1.06)!important}
+.late{background:color-mix(in srgb,var(--c1) 30%,var(--card))!important}
+.warm #wp,.warm #home{filter:sepia(.28) brightness(.9)}
+.key{display:inline-block;width:20px;height:20px;border-radius:50%;margin-right:10px;vertical-align:-2px;border:2px solid var(--ink)}
+.ov{position:absolute;inset:0;transition:opacity .25s steps(2)}.ov.off{opacity:0;pointer-events:none}
+#amb .clk{transition:transform 1s steps(4)}
+.av{width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 72px Literata,serif;color:var(--ink);background:color-mix(in srgb,var(--hi) 60%,var(--paper));border:2px solid var(--ink)}

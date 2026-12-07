@@ -1,0 +1,52 @@
+/* Halftone home: home screen: rows, clock, morning edition, session timer and weather card.
+   Classic script: top-level names are shared with the other app/js files, which index.html loads in order. */
+'use strict';
+// ---- home ----
+const hue=k=>`--hi:var(--c${k%5+1})`;
+const POSTER=[
+  '<i style="width:170px;height:170px;border-radius:50%;background:var(--b);right:44px;top:18px"></i><i style="left:0;right:0;bottom:0;height:78px;background:var(--k)"></i>',
+  '<i style="width:520px;height:90px;background:var(--b);left:-60px;top:40px;transform:rotate(-18deg)"></i><i style="width:520px;height:60px;background:var(--k);left:-20px;top:140px;transform:rotate(-18deg)"></i>',
+  '<i style="width:300px;height:300px;border-radius:50%;background:var(--b);left:-70px;top:60px"></i><i style="width:180px;height:180px;border-radius:50%;background:var(--k);left:200px;top:-50px"></i>',
+  '<i style="width:110px;height:110px;border-radius:50%;background:var(--b);left:40px;top:24px"></i><i style="width:110px;height:110px;border-radius:50%;background:var(--k);left:130px;top:70px"></i><i style="width:110px;height:110px;border-radius:50%;background:var(--b);left:220px;top:24px"></i>'];
+function renderHome(){
+  const p=PROFILES.find(x=>x[0]===store.cur);
+  $('profChip').style.setProperty('--hi',`var(--c${p[2]+1})`);
+  $('profChip').innerHTML=`<span class="av" style="width:52px;height:52px;font-size:28px;--hi:var(--c${p[2]+1})">${p[1][0]}</span><span>${p[1]}</span>`;
+  $('cont').innerHTML=SHOWS.map(([n,e,pr,v],k)=>`<button class="f glass tint rounded-[20px] p-3 w-[340px] flex flex-col gap-2.5 text-left" style="color:var(--ink);${hue(k+1)}" data-app="${n}">
+    <div class="poster w-full" style="--a:var(--c${k%5+1});--b:var(--c${(k+2)%5+1});--k:var(--c${(k+3)%5+1})">${POSTER[v]}<span class="t">${n}</span></div>
+    <div class="flex justify-between px-1 text-[22px]"><span class="soft">${e}</span><span class="soft tnum">${Math.round(pr*100)}%</span></div>
+    <div class="bar mx-1"><b style="width:${pr*100}%"></b></div></button>`).join('');
+  const vis=st.order.filter(n=>!st.hidden.includes(n));
+  $('apps').innerHTML=vis.map(n=>{const k=APPS.findIndex(a=>a[0]===n);return `<button class="f glass tint rounded-[22px] w-[160px] h-[124px] flex flex-col items-center justify-center gap-3 text-[24px] ${moving===n?'moving':''}" style="color:var(--ink);${hue(k)}" data-app="${n}" data-tile="${n}"><span class="ico">${svg(APPS[k][1],40)}</span><span>${n}</span></button>`}).join('')
+   +`<button class="f glass rounded-[22px] w-[150px] h-[124px] flex flex-col items-center justify-center gap-3 text-[24px]" style="color:var(--ink)" data-act="settings"><span class="ico">${svg('gear',40)}</span><span>Settings</span></button>`;
+  $('inputs').innerHTML=INPUTS.map(([n,d],k)=>`<button class="f glass tint rounded-[24px] px-7 py-4 flex items-center gap-4 text-[24px]" style="color:var(--ink);${hue(k+2)}" data-app="${n}"><span class="ico">${svg('hdmi',34)}</span><span class="font-medium">${n}</span><span class="soft">${d}</span></button>`).join('');
+}
+
+const t0=Date.now();let lastMin;
+function tick(){
+  const d=now(),h=d.getHours(),cp=HC.clockParts(d,st.h24),hh=cp.hours,m=cp.minutes,ap=cp.suffix?' '+cp.suffix:'';
+  $('time').innerHTML=hh+'<span class="colon">:</span>'+m;$('ampm').textContent=cp.suffix;
+  const ds=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});$('date').textContent=ds;
+  $('greet').textContent=HC.greeting(h);
+  const s=Math.floor((Date.now()-t0)/1000)+(prev.late?8100:0);
+  $('sess').textContent=HC.formatDuration(s);
+  const late=HC.isLongSession(s,st.wind);$('sessChip').classList.toggle('late',late);$('sessLbl').textContent=late?'Time for a break?':'Watching for';
+  stage.classList.toggle('warm',HC.isQuietHour(h,st.wind));
+  const doy=HC.dayOfYear(d),w=HC.wordOfTheDay(d,WORDS);
+  $('edNo').textContent='Edition No. '+doy;$('wotd').textContent=w[0];$('wotdM').textContent=', '+w[1];$('sunset').textContent='Sunset '+(SUNSET[st.city]||'');
+  $('aTime').innerHTML=hh+'<span class="colon">:</span>'+m+`<span class="text-[60px] soft">${ap}</span>`;$('aDate').textContent=ds;
+  if(themeKey()!==shown){flash();apply();return}
+  if(lastMin!==undefined&&lastMin!==m){if(st.motion==='eink'||ambOn)flash();if(ambOn)shift()}
+  lastMin=m;
+}
+setInterval(tick,1000);
+
+const deg=c=>HC.temperature(c,st.unit);
+function weather(){
+  const w=wx(),day=new Date();
+  $('wCity').textContent=st.city;$('wIcon').innerHTML=svg(w.i,100);$('wTemp').textContent=deg(w.t);$('wCond').textContent=w.c;
+  $('wMeta').innerHTML=`<span>H ${deg(w.hi)}  L ${deg(w.lo)}</span><span>Humidity ${w.h}%</span><span>Wind ${HC.windSpeed(w.w,st.unit)}</span>`;
+  $('wDays').innerHTML=w.d.map(([i,hi,lo],k)=>{const x=new Date(day);x.setDate(day.getDate()+k+1);
+    return `<div class="flex flex-col items-center gap-1 text-[22px]"><span class="soft">${x.toLocaleDateString(undefined,{weekday:'short'})}</span>${svg(i,36)}<span class="tnum">${deg(hi)} <span class="soft">${deg(lo)}</span></span></div>`}).join('');
+  $('aW').innerHTML=st.show.weather?`<span style="color:var(--c3)">${svg(w.i,48)}</span>${deg(w.t)} · ${w.c} in ${st.city}`:'';
+}
