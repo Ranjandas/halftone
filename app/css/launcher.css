@@ -89,3 +89,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 .av{width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 72px Literata,serif;color:var(--ink);background:color-mix(in srgb,var(--hi) 60%,var(--paper));border:2px solid var(--ink)}
 .swp[aria-pressed=true]{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--ink)}
 #pinDots .pd{width:28px;height:28px;border-radius:50%;border:3px solid var(--ink)}#pinDots .pd.on{background:var(--ink)}
+
+/* app icons on tiles: the TV's own logos, or a serif initial when there is none */
+.appicon{width:44px;height:44px;object-fit:contain;border-radius:10px}
+.appicon.printing{visibility:hidden}
+.appicon.mono{filter:grayscale(1) contrast(1.15);opacity:.8}
+.mark{font-size:40px;line-height:44px;height:44px}

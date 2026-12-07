@@ -236,9 +236,12 @@
       s.dayThemes = dt;
     }
     if (!['still', 'calm', 'eink'].includes(s.motion)) s.motion = defaults.motion || 'calm';
+    s.added = cleanAdded(s.added, known.apps);
+    if (!['printed', 'letter', 'original'].includes(s.icons)) s.icons = defaults.icons || 'printed';
+    const apps = [...known.apps, ...s.added.map((a) => a.name)];
     const order = Array.isArray(s.order) ? s.order : [];
-    s.order = [...order.filter((n) => known.apps.includes(n)), ...known.apps.filter((n) => !order.includes(n))];
-    s.hidden = (Array.isArray(s.hidden) ? s.hidden : []).filter((n) => known.apps.includes(n));
+    s.order = [...order.filter((n) => apps.includes(n)), ...apps.filter((n) => !order.includes(n))];
+    s.hidden = (Array.isArray(s.hidden) ? s.hidden : []).filter((n) => apps.includes(n));
     return s;
   }
 
@@ -602,6 +605,101 @@
     return partial ? partial.id : null;
   }
 
+  // ---- the TV's installed apps, for adding tiles ----
+
+  /** Friendly names for Samsung's own apps, whose names on the TV are internal ones. */
+  const SYSTEM_APPS = {
+    'org.tizen.tv-viewer': 'Live TV', 'com.samsung.tv.cobalt-yt': 'YouTube', 'com.samsung.tv.cobalt-ytkids': 'YouTube Kids',
+    'com.samsung.tv.cobalt-yttv': 'YouTube TV', 'org.tizen.netflix-app': 'Netflix', 'org.tizen.primevideo': 'Prime Video',
+    'com.samsung.tv.aria-video': 'Apple TV', 'org.tizen.next-browser': 'Browser', 'org.tizen.art-app': 'Art Mode',
+    'com.samsung.tv.gaminghub': 'Gaming Hub', 'com.samsung.tv.google-photos-ui': 'Google Photos',
+    'com.samsung.tv.SmartThingsApp': 'SmartThings', 'com.samsung.tv.mycontents': 'My Contents', 'com.samsung.tv.store': 'Apps',
+  };
+  /** Store apps whose ids look like real apps but aren't worth a tile. */
+  const NOT_APPS = /\.(PromotionApp|emanual)$/;
+  /** Launcher aliases of another app that is listed too. */
+  const ALIASES = { '9Ur5IzDKqV.TizenYouTube': 'com.samsung.tv.cobalt-yt' };
+
+  /** "Spotify - Music and Podcasts" -> "Spotify", "Tubi - Free Movies ＆ TV" -> "Tubi". */
+  function shortAppName(name) {
+    return String(name || '').normalize('NFKC').split(/\s+[-–:|]\s+/)[0].trim().slice(0, 24);
+  }
+
+  /**
+   * The apps people would want a tile for, from tizen.application.getAppsInfo(). The TV lists hundreds of
+   * entries and its `show` flag isn't a useful filter, so this keeps store apps (ids like "9Ur5IzDKqV.Stan")
+   * and a list of Samsung's own apps, drops stand-ins, aliases and Halftone itself, and sorts by name.
+   * Returns [{ id, name, icon }].
+   */
+  function appCatalog(list, selfId) {
+    if (!Array.isArray(list)) return [];
+    const ids = new Set(list.filter((a) => a && a.id).map((a) => a.id));
+    const out = [];
+    const seen = new Set();
+    for (const a of list) {
+      if (!a || typeof a.id !== 'string' || a.id === selfId || isStandIn(a.id) || NOT_APPS.test(a.id)) continue;
+      if (ALIASES[a.id] && ids.has(ALIASES[a.id])) continue;
+      const system = SYSTEM_APPS[a.id];
+      if (!system && !(/^[A-Za-z0-9]{10}\.[A-Za-z0-9-]+$/.test(a.id) && a.show !== false)) continue;
+      const name = system || shortAppName(a.name);
+      const key = normaliseName(name);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ id: a.id, name, icon: typeof a.iconPath === 'string' ? a.iconPath : '' });
+    }
+    return out.sort((x, y) => x.name.localeCompare(y.name));
+  }
+
+  /** A short mark for a tile with no glyph: "Stan" -> "S", "ABC iview" -> "Ai". */
+  function appInitials(name) {
+    const words = String(name || '').normalize('NFKC').split(/[^A-Za-z0-9]+/).filter(Boolean);
+    if (!words.length) return '?';
+    return words.length === 1 ? words[0][0].toUpperCase() : words[0][0].toUpperCase() + words[1][0].toLowerCase();
+  }
+
+  /**
+   * How much ink each cell of a logo needs, 0 to 1, from its RGBA pixels (size x size).
+   * Transparent pixels count as paper. A logo on a dark full-bleed background is inverted,
+   * so the mark itself is what gets printed rather than a solid block.
+   */
+  function iconDarkness(px, size, cell) {
+    const n = size / cell;
+    const dark = (i) => { const a = px[i + 3] / 255; return a * (1 - (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255); };
+    let edge = 0; let edges = 0;
+    for (let k = 0; k < size; k++) for (const [x, y] of [[k, 0], [k, size - 1], [0, k], [size - 1, k]]) { edge += dark((y * size + x) * 4); edges++; }
+    const invert = edge / edges > 0.5;
+    const out = new Array(n * n).fill(0);
+    for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
+      let sum = 0;
+      for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
+        const i = ((cy * cell + y) * size + cx * cell + x) * 4;
+        const d = dark(i);
+        sum += invert ? (px[i + 3] / 255) - d : d;
+      }
+      out[cy * n + cx] = Math.max(0, Math.min(1, sum / (cell * cell)));
+    }
+    return out;
+  }
+
+  /** Added app tiles as saved: [{ id, name }], without duplicates or clashes with the built-in tiles. */
+  function cleanAdded(added, builtIn = []) {
+    const out = [];
+    for (const a of Array.isArray(added) ? added : []) {
+      if (!a || typeof a.id !== 'string' || typeof a.name !== 'string' || !a.id || !a.name.trim()) continue;
+      const name = a.name.trim().slice(0, 24);
+      if (builtIn.includes(name) || out.some((b) => b.name === name || b.id === a.id)) continue;
+      out.push({ id: a.id, name });
+    }
+    return out;
+  }
+
+  /** Catalog apps that aren't on the row yet (a hidden tile counts as on the row). */
+  function addableApps(catalog, onRow, findId) {
+    const taken = new Set(onRow.map((n) => findId(n)).filter(Boolean));
+    const names = new Set(onRow.map(normaliseName));
+    return catalog.filter((a) => !taken.has(a.id) && !names.has(normaliseName(a.name)));
+  }
+
   // ---- backup: export and import ----
 
   const BACKUP_KIND = 'halftone-settings';
@@ -628,7 +726,7 @@
 
   return {
     BACKUP_KIND, BACKUP_FILE, exportSettings, importSettings,
-    normaliseName, findInstalledApp, KNOWN_APPS,
+    normaliseName, findInstalledApp, KNOWN_APPS, appCatalog, shortAppName, cleanAdded, addableApps, appInitials, iconDarkness,
     DAYPART, DAY_THEMES, sunTimes, dayPartBounds, dayPartAt, dayPartMiddle, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, MAX_PROFILES, DEFAULT_PROFILES, AVATARS, validPin, needsPin, cleanName, newProfileId, canRemoveProfile, canToggleKids, COLOURS, KEY_ACTIONS, DEFAULT_KEYS, keyChoices, keyMap, sessionStart,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,

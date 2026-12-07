@@ -3,9 +3,9 @@
 'use strict';
 // ---- overlays ----
 let layer='home';
-const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl,calp:calEl,ask:askEl,pin:pinEl};
+const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl,calp:calEl,ask:askEl,pin:pinEl,addapp:addEl};
 function show(name,focusSel){
-  for(const k of ['settings','who','amb','place','calp','ask','pin'])layers[k].classList.toggle('off',k!==name);
+  for(const k of ['settings','who','amb','place','calp','ask','pin','addapp'])layers[k].classList.toggle('off',k!==name);
   if(layer==='amb'&&name!=='amb')resetSession();
   layer=name;ambOn=name==='amb';
   home.style.visibility=name==='amb'?'hidden':'';
@@ -13,6 +13,7 @@ function show(name,focusSel){
   if(name==='who')$('whoList').innerHTML=profiles().map(p=>`<button class="f rounded-[28px] p-6 flex flex-col items-center gap-5 text-[34px]" style="color:var(--ink);--hi:var(--c${p.ink%5+1})" data-prof="${p.id}">${avatar(p)}<span>${esc(p.name)}</span></button>`).join('');
   if(name==='amb'){shift();flash()}
   if(name==='place')renderPlaces('')
+  if(name==='addapp')renderAddApps();
   if(name==='calp'){$('calQ').value=store.calendar||'';$('calMsg').textContent=''}
   const sc=name==='home'?home:layers[name];
   (sc.querySelector(focusSel||'.f'))?.focus({preventScroll:true});
@@ -56,10 +57,33 @@ function endMove(hide){const n=moving;moving=null;if(hide){st.hidden.push(n);toa
 
 // ---- opening real apps on the TV (uses Halftone's application.info and application.launch permissions) ----
 let installed=null;
-try{tizen.application.getAppsInfo(list=>{installed=list},()=>{installed=null})}catch(e){}
+const HAS_APPS=typeof tizen!=='undefined'&&!!tizen.application;
+try{tizen.application.getAppsInfo(list=>{installed=list;renderHome()},()=>{installed=null})}catch(e){}
+const SELF_ID=(()=>{try{return tizen.application.getCurrentApplication().appInfo.id}catch(e){return 'HltnLnchr0.Halftone'}})();
+/** The installed apps people can add as tiles (a sample list in a browser, so the demo works). */
+const catalog=()=>HC.appCatalog(HAS_APPS?installed:SAMPLE_INSTALLED,SELF_ID);
+const addedApp=name=>st.added.find(a=>a.name===name);
+const appIdFor=name=>addedApp(name)?.id||HC.findInstalledApp(name,HAS_APPS?installed:SAMPLE_INSTALLED);
+/** The TV's own icon for an added app, when it has one. */
+const appIcon=name=>{const a=addedApp(name);if(!a)return '';const c=catalog().find(x=>x.id===a.id);return c&&c.icon?c.icon:''};
 function openApp(name){
-  const id=installed&&HC.findInstalledApp(name,installed);
+  const id=addedApp(name)?.id||(installed&&HC.findInstalledApp(name,installed));
   if(!id){toast(installed?`${name} isn't installed on this TV`:`Opening ${name}…`);return}
   toast(`Opening ${name}…`);
   try{tizen.application.launch(id,null,()=>toast(`Couldn't open ${name}`))}catch(e){toast(`Couldn't open ${name}`)}
+}
+
+// ---- adding an installed app as a tile ----
+let addChoices=[];
+function renderAddApps(){
+  addChoices=HC.addableApps(catalog(),st.order,appIdFor);
+  $('addList').innerHTML=addChoices.length?addChoices.map((a,i)=>`<button class="f glass tint rounded-[20px] px-6 py-4 flex items-center gap-4 text-[26px] text-left" style="color:var(--ink);--hi:var(--c${i%5+1})" data-addapp="${i}">${a.icon?`<img src="${esc(a.icon)}" alt="" class="w-[44px] h-[44px] rounded-[10px] object-contain" onerror="this.remove()">`:''}<span>${esc(a.name)}</span></button>`).join('')
+    :`<p class="soft text-[26px] m-0 px-2 col-span-4">${installed===null&&HAS_APPS?"Couldn't read this TV's apps.":'Every installed app is on your row already.'}</p>`;
+}
+$('addList').addEventListener('focusin',e=>e.target.scrollIntoView({block:'nearest'}));
+function addApp(i){
+  const a=addChoices[i];if(!a)return;
+  st.added=[...st.added,{id:a.id,name:a.name}];st.order=[...st.order,a.name];
+  save();renderHome();toast(`${a.name} added to your apps`);
+  renderAddApps();(addEl.querySelector(`[data-addapp="${Math.min(i,addChoices.length-1)}"]`)||addEl.querySelector('[data-act=addClose]'))?.focus({preventScroll:true});
 }

@@ -23,6 +23,9 @@ function act(b){
   else if(d.act==='placeClose')show('settings','[data-act=place]');
   else if(d.place)pickPlace(+d.place);
   else if(d.act==='cal')show('calp','#calQ');
+  else if(d.act==='addApp')show('addapp');
+  else if(d.act==='addClose')show('settings','[data-act=addApp]');
+  else if(d.addapp)addApp(+d.addapp);
   else if(d.act==='calSave')saveCalendar();
   else if(d.act==='calRemove'){setCalendar('');toast('Calendar line removed');show('settings','[data-act=cal]')}
   else if(d.act==='calCancel')show('settings','[data-act=cal]');
@@ -105,7 +108,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;held=false;
     if(cur?.dataset?.tile){holdT=setTimeout(()=>{held=true;holdT=null;startMove(cur.dataset.tile)},550)}else if(cur?.closest?.('#stage'))act(cur);return}
   if((k==='m'||k==='M')&&cur?.dataset?.tile){e.preventDefault();startMove(cur.dataset.tile);return}
-  if(k==='Escape'||k==='Backspace'||c===10009){e.preventDefault();if(layer==='place')show('settings','[data-act=place]');else if(layer==='calp')show('settings','[data-act=cal]');else if(layer!=='home')show('home','[data-act=settings]');return}
+  if(k==='Escape'||k==='Backspace'||c===10009){e.preventDefault();if(layer==='place')show('settings','[data-act=place]');else if(layer==='calp')show('settings','[data-act=cal]');else if(layer==='addapp')show('settings','[data-act=addApp]');else if(layer!=='home')show('home','[data-act=settings]');return}
   if(k==='s'||k==='S'||c===10133){e.preventDefault();layer==='settings'?show('home','[data-act=settings]'):openSettings();return}
   if(!a)return;
   if(HC.COLOURS.includes(a.type))colourKey(st.keys[a.type]);
