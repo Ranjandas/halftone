@@ -6,9 +6,11 @@
      key     how long each remote press took to reach the screen (keydown to the second frame after)
      error   uncaught errors
      styles  computed styles of an element, when the server asks for them
+     probe   what the TV's platform APIs offer: installed apps, supported keys, inputs, usage history
    It also polls the server once a second for commands, so the UI can be driven from the laptop:
      { "key": "ArrowDown" }    a remote press (keyboard names: arrows, Enter, Escape, 1-4 for the colour keys)
-     { "styles": "#inks" }     report the computed styles of the first element matching a selector */
+     { "styles": "#inks" }     report the computed styles of the first element matching a selector
+     { "probe": true }         survey the platform APIs (see probe below) */
 (function () {
   'use strict';
   const base = window.HALFTONE_DIAG;
@@ -51,6 +53,33 @@
     const cs = getComputedStyle(el);
     send('styles', { selector, styles: Object.fromEntries(PROPS.map((p) => [p, cs.getPropertyValue(p)])) });
   }
+  // ---- fixed read-only survey of the platform, for deciding what the launcher can do on this TV ----
+  const safe = (fn) => { try { return fn(); } catch (e) { return { error: String((e && e.message) || e) }; } };
+  const has = (p) => safe(() => p.split('.').reduce((o, k) => o && o[k], window) !== undefined);
+  const why = (e) => String((e && (e.name + ': ' + e.message)) || e);
+  const call = (fn) => new Promise((resolve) => {
+    try { fn(resolve, (e) => resolve({ error: why(e) })); } catch (e) { resolve({ error: why(e) }); }
+    setTimeout(() => resolve({ error: 'timeout' }), 5000);
+  });
+  const plain = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'function' ? undefined : x)));
+  async function probe() {
+    const t = window.tizen; const w = window.webapis;
+    const out = {
+      apis: Object.fromEntries(['tizen.application', 'tizen.tvinputdevice', 'tizen.tvwindow', 'tizen.tvaudiocontrol', 'tizen.tvchannel', 'tizen.systeminfo',
+        'tizen.filesystem', 'tizen.power', 'tizen.application.getAppsUsageInfo', 'tizen.application.addAppStatusChangeListener',
+        'webapis', 'webapis.appcommon', 'webapis.avinfo', 'webapis.productinfo', 'webapis.tvinfo', 'webapis.network', 'b2bapis'].map((k) => [k, has(k)])),
+    };
+    out.apps = await call((ok, bad) => t.application.getAppsInfo((list) => ok(list.map((a) => ({ id: a.id, name: a.name, icon: a.iconPath, show: a.show, pkg: a.packageId, categories: a.categories }))), bad));
+    out.usage = await call((ok, bad) => t.application.getAppsUsageInfo((list) => ok(plain(list)), bad, 'RECENTLY', 20));
+    out.keys = safe(() => t.tvinputdevice.getSupportedKeys().map((k) => [k.name, k.code]));
+    out.windows = await call((ok, bad) => t.tvwindow.getAvailableWindows(ok, bad));
+    out.source = safe(() => plain(t.tvwindow.getSource()));
+    out.product = safe(() => ({ model: w.productinfo.getRealModel(), firmware: w.productinfo.getFirmware(), version: w.productinfo.getVersion() }));
+    out.appcommon = safe(() => ({ version: w.appcommon.getVersion(), screenSaver: typeof w.appcommon.setScreenSaver }));
+    out.running = await call((ok, bad) => t.application.getAppsContext((list) => ok(list.map((c) => c.appId)), bad));
+    send('probe', out);
+  }
+
   function press(key) {
     const target = document.activeElement || document.body;
     for (const type of ['keydown', 'keyup']) target.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
@@ -60,6 +89,7 @@
       for (const c of cmds || []) {
         if (typeof c.key === 'string') press(c.key);
         else if (typeof c.styles === 'string') styles(c.styles);
+        else if (c.probe) probe();
       }
     }).catch(() => {});
   }, 1000);

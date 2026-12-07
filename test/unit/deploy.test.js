@@ -63,6 +63,7 @@ test('diagnostics server: commands queue up and reports are logged', async () =>
   assert.deepEqual(diag.parseCommand('key ArrowDown'), [{ key: 'ArrowDown' }]);
   assert.deepEqual(diag.parseCommand('keys 2 2'), [{ key: '2' }, { key: '2' }]);
   assert.deepEqual(diag.parseCommand('styles #home .f'), [{ styles: '#home .f' }]);
+  assert.deepEqual(diag.parseCommand('probe'), [{ probe: true }]);
   assert.equal(diag.parseCommand('hello'), null);
   const log = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'halftone-diag-')), 'diag.log');
   const lines = [];
