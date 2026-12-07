@@ -6,6 +6,7 @@
 //   key ArrowDown        a remote press (arrows, Enter, Escape, 1-4 for red, green, yellow, blue)
 //   keys 2 2 2           several presses, one per poll
 //   styles #inks         the computed styles of an element
+//   probe                what the TV's platform APIs offer (installed apps, keys, inputs, usage history)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -17,6 +18,7 @@ function parseCommand(line) {
   if (cmd === 'key' && rest.length === 1) return [{ key: rest[0] }];
   if (cmd === 'keys' && rest.length) return rest.map((key) => ({ key }));
   if (cmd === 'styles' && rest.length) return [{ styles: rest.join(' ') }];
+  if (cmd === 'probe' && !rest.length) return [{ probe: true }];
   return null;
 }
 
@@ -27,6 +29,8 @@ function summary(r) {
   if (r.type === 'error') return `ERROR ${r.message} (${r.src}:${r.line})`;
   if (r.type === 'hello') return `hello ${r.ua}\n  screen ${r.screen} dpr ${r.dpr} viewport ${r.viewport} inner ${r.inner}`;
   if (r.type === 'styles') return `styles ${r.selector}\n${r.missing ? '  (no such element)' : Object.entries(r.styles).map(([k, v]) => `  ${k}: ${v}`).join('\n')}`;
+  if (r.type === 'visible') return `visible ${r.state}`;
+  if (r.type === 'probe') return `probe\n${JSON.stringify(r, null, 2)}`;
   return JSON.stringify(r);
 }
 
@@ -65,7 +69,7 @@ if (require.main === module) {
     readline.createInterface({ input: process.stdin }).on('line', (line) => {
       const cmds = parseCommand(line);
       if (cmds) server.queue.push(...cmds);
-      else if (line.trim()) console.log('Commands: key <name> | keys <name> <name> ... | styles <selector>');
+      else if (line.trim()) console.log('Commands: key <name> | keys <name> <name> ... | styles <selector> | probe');
     });
   });
 }

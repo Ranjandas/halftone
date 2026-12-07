@@ -59,6 +59,8 @@ ERROR Cannot read properties of null (reading 'focus') (file:///.../overlays.js:
 | `error` | Uncaught errors, with file and line. |
 | `styles` | Computed `transform`, `filter`, `mask-image`, `mix-blend-mode`, `will-change`, animation and size of an element, on request. Use it to confirm the TV render path (`.tv`) is really in effect. |
 
+Type `probe` into the server to get a read-only survey of what the TV's platform offers a sideloaded app: the installed apps (ids, names, icons), the remote keys it can register, recent-app history, TV inputs, and which `tizen` and `webapis` modules exist. Each call that the TV refuses is reported with its error, which is the answer for features that depend on it.
+
 ## 3. Driving the TV from the laptop
 
 Type into the server's terminal:

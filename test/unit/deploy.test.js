@@ -45,15 +45,17 @@ test('deploy: staging copies the app without old packages, and names the signed 
   const app = path.join(tmp, 'app');
   fs.mkdirSync(path.join(app, 'js'), { recursive: true });
   fs.writeFileSync(path.join(app, 'index.html'), '<body></body>');
+  fs.writeFileSync(path.join(app, 'config.xml'), '<widget>\n    <tizen:privilege name="http://tizen.org/privilege/internet"/>\n    <tizen:profile name="tv-samsung"/>\n</widget>');
   fs.writeFileSync(path.join(app, 'js', 'main.js'), '');
   fs.writeFileSync(path.join(app, 'Old Build.wgt'), '');
   fs.writeFileSync(path.join(app, '.DS_Store'), '');
   const stage = path.join(tmp, 'stage');
   deploy.work.stageApp(app, stage);
-  assert.deepEqual(fs.readdirSync(stage).sort(), ['index.html', 'js']);
+  assert.deepEqual(fs.readdirSync(stage).sort(), ['config.xml', 'index.html', 'js']);
   deploy.work.addDiag(stage, 'http://10.0.0.2:8787');
   assert.match(fs.readFileSync(path.join(stage, 'index.html'), 'utf8'), /HALFTONE_DIAG="http:\/\/10\.0\.0\.2:8787"[\s\S]*tv-diag\.js/);
   assert.ok(fs.existsSync(path.join(stage, 'js', 'tv-diag.js')));
+  assert.match(fs.readFileSync(path.join(stage, 'config.xml'), 'utf8'), /privilege\/apphistory\.read"[\s\S]*<tizen:profile/);
   fs.writeFileSync(path.join(stage, 'Halftone Launcher.wgt'), 'signed');
   deploy.work.nameWgt(stage, 'Halftone.wgt');
   assert.equal(fs.readFileSync(path.join(stage, 'Halftone.wgt'), 'utf8'), 'signed');
@@ -63,6 +65,7 @@ test('diagnostics server: commands queue up and reports are logged', async () =>
   assert.deepEqual(diag.parseCommand('key ArrowDown'), [{ key: 'ArrowDown' }]);
   assert.deepEqual(diag.parseCommand('keys 2 2'), [{ key: '2' }, { key: '2' }]);
   assert.deepEqual(diag.parseCommand('styles #home .f'), [{ styles: '#home .f' }]);
+  assert.deepEqual(diag.parseCommand('probe'), [{ probe: true }]);
   assert.equal(diag.parseCommand('hello'), null);
   const log = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'halftone-diag-')), 'diag.log');
   const lines = [];
