@@ -162,6 +162,21 @@
     return lastTick && now - lastTick > gapMs ? now : start;
   }
 
+  /** The four colour buttons, in remote order. */
+  const COLOURS = ['red', 'green', 'yellow', 'blue'];
+  /** What a colour button can do. "app:<name>" opens that app tile. */
+  const KEY_ACTIONS = ['theme', 'pattern', 'motion', 'ambient', 'profiles', 'settings', 'none'];
+  const DEFAULT_KEYS = { red: 'theme', green: 'pattern', yellow: 'ambient', blue: 'profiles' };
+
+  /** Every choice for a colour button: the fixed actions, then one per app. */
+  const keyChoices = (apps) => [...KEY_ACTIONS.slice(0, -1), ...apps.map((a) => 'app:' + a), 'none'];
+
+  /** A saved key map with anything unknown (such as an app that's gone) put back to the default. */
+  function keyMap(saved, apps) {
+    const ok = keyChoices(apps);
+    return Object.fromEntries(COLOURS.map((c) => [c, saved && ok.includes(saved[c]) ? saved[c] : DEFAULT_KEYS[c]]));
+  }
+
   /** Next item in a list, wrapping round; unknown values start from the first. */
   function cycle(list, current) {
     const i = list.indexOf(current);
@@ -519,7 +534,7 @@
   return {
     normaliseName, findInstalledApp,
     DAYPART, DAY_THEMES, sunTimes, dayPartBounds, dayPartAt, dayPartMiddle, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
-    temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, sessionStart,
+    temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings, COLOURS, KEY_ACTIONS, DEFAULT_KEYS, keyChoices, keyMap, sessionStart,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,
     placeKey, parsePlaces, formatLocalTime, parseForecast, needsRefresh, weatherStatus,
     parseIcs, eventStart, calendarLine, calendarUrl,

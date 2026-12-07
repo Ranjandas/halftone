@@ -65,8 +65,7 @@
         <div class="flex gap-5" id="inputs"></div>
       </section>
       <div data-sec="hints" class="flex gap-10 justify-center text-[22px] soft">
-        <span>Arrows move · OK selects · S settings · Esc back</span>
-        <span><i class="key" style="background:#d8473d"></i>1 Theme</span><span><i class="key" style="background:#3f9a54"></i>2 Pattern</span><span><i class="key" style="background:#e6b83a"></i>3 Ambient</span><span><i class="key" style="background:#3d6fc4"></i>4 Profiles</span>
+        <span>Arrows move · OK selects · S settings · Esc back</span><span id="keyHints" class="flex gap-10"></span>
       </div>
     </div>
   </main>
@@ -82,6 +81,7 @@
       <section><h2 class="text-[28px] soft mb-1">Follows the day</h2><p class="soft text-[22px] mt-0 mb-5" id="dayNote"></p><div id="dayThemes" class="grid grid-cols-2 gap-x-14 gap-y-4"></div></section>
       <section><h2 class="text-[28px] soft mb-4">Wallpaper pattern</h2><div class="grid grid-cols-8 gap-4" id="patterns"></div></section>
       <section><h2 class="text-[28px] soft mb-5">Show on home screen</h2><div class="grid grid-cols-4 gap-4" id="toggles"></div></section>
+      <section><h2 class="text-[28px] soft mb-1">Colour buttons</h2><p class="soft text-[22px] mt-0 mb-5">Press OK on a button to change what it does.</p><div id="keyset" class="grid grid-cols-4 gap-4"></div></section>
       <section><h2 class="text-[28px] soft mb-5">Preferences</h2><div id="prefs" class="grid grid-cols-2 gap-x-14 gap-y-4"></div></section>
       <section><h2 class="text-[28px] soft mb-1">Try it out</h2><p class="soft text-[22px] mt-0 mb-5">Preview controls for the mock-up. They are not saved.</p><div id="preview" class="grid grid-cols-2 gap-x-14 gap-y-4"></div></section>
     </div>

@@ -3,7 +3,7 @@
    Classic script: top-level names are shared with the other app/js files, which index.html loads in order. */
 'use strict';
 // ---- profiles + settings, saved per profile ----
-const DEF=()=>({theme:'auto',motion:'calm',pattern:'dots',psize:'fine',h24:false,unit:'C',dayThemes:{...HC.DAY_THEMES},ambient:'5',wind:true,quietFrom:'22',quietTo:'5',breakAfter:'120',order:APPS.map(a=>a[0]),hidden:[],show:Object.fromEntries(SECS.map(s=>[s[0],true]))});
+const DEF=()=>({theme:'auto',motion:'calm',pattern:'dots',psize:'fine',h24:false,unit:'C',dayThemes:{...HC.DAY_THEMES},ambient:'5',keys:{...HC.DEFAULT_KEYS},wind:true,quietFrom:'22',quietTo:'5',breakAfter:'120',order:APPS.map(a=>a[0]),hidden:[],show:Object.fromEntries(SECS.map(s=>[s[0],true]))});
 const KIDS=()=>({...DEF(),theme:'riso',pattern:'ripple',hidden:['Browser','Plex','Live TV'],show:{...DEF().show,weather:false,inputs:false,edition:false}});
 const KNOWN={themes:Object.keys(THEMES),patterns:Object.keys(PATTERNS),apps:APPS.map(a=>a[0])};
 const defaultsFor=id=>id==='kids'?KIDS():DEF();
@@ -11,7 +11,7 @@ const readRaw=()=>{const r={};for(const k of [HC.STORAGE_KEY,...HC.LEGACY_KEYS])
 const writeStore=()=>{try{localStorage.setItem(HC.STORAGE_KEY,JSON.stringify(store))}catch(e){}};
 let {store,migrated}=HC.loadStore(readRaw(),defaultsFor);
 if(migrated){writeStore();try{HC.LEGACY_KEYS.forEach(k=>localStorage.removeItem(k))}catch(e){}}
-const load=id=>HC.mergeSettings(defaultsFor(id),store.data[id],KNOWN);
+const load=id=>{const s=HC.mergeSettings(defaultsFor(id),store.data[id],KNOWN);s.keys=HC.keyMap(s.keys,KNOWN.apps);return s};
 let st=load(store.cur);
 const save=()=>{store.data[store.cur]=HC.settingsDiff(defaultsFor(store.cur),st);writeStore()};
 const prev={part:null,late:false};   // preview overrides, never saved

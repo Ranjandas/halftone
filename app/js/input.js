@@ -26,6 +26,7 @@ function act(b){
   else if(d.dpart){st.dayThemes={...st.dayThemes,[d.dpart]:d.val};if(st.theme!=='auto')st.theme='auto';flash();rerender(`[data-dpart=${d.dpart}][data-val=${d.val}]`)}
   else if(d.theme){st.theme=d.theme;flash();rerender(`[data-theme=${d.theme}]`)}
   else if(d.tog){st.show[d.tog]=!st.show[d.tog];rerender(`[data-tog=${d.tog}]`)}
+  else if(d.key){const choices=HC.keyChoices(KNOWN.apps);st.keys={...st.keys,[d.key]:HC.cycle(choices,st.keys[d.key])};rerender(`[data-key=${d.key}]`)}
   else if(d.pref){const k=d.pref,v=d.val;if(k==='ask')store.ask=v==='true';else st[k]=(k==='h24'||k==='wind')?v==='true':v;rerender(`[data-pref=${k}][data-val="${v}"]`)}
   else if(d.prev){const k=d.prev,v=d.val;if(k==='part')prev.part=v==='live'?null:v;else prev.late=v==='true';rerender(`[data-prev=${k}][data-val="${v}"]`)}
 }
@@ -59,6 +60,17 @@ stage.addEventListener('focusin',e=>{
   sc.dataset.off=off;sc.style.transform=off?`translateY(${-off}px)`:'';
 });
 
+/** Do what a colour button is set to (Settings › Colour buttons). */
+function colourKey(action){
+  if(action==='theme'){st.theme=HC.cycle(['auto',...KNOWN.themes],st.theme);save();flash();apply();toast('Theme: '+(st.theme==='auto'?'Follows the day':THEMES[st.theme].name))}
+  else if(action==='pattern'){st.pattern=HC.cycle(KNOWN.patterns,st.pattern);save();flash();apply();toast('Pattern: '+PATTERNS[st.pattern].name)}
+  else if(action==='motion'){st.motion=HC.cycle(['still','calm','eink'],st.motion);save();flash();apply();toast('Motion: '+{still:'Still',calm:'Flowing',eink:'E-ink steps'}[st.motion])}
+  else if(action==='ambient')show('amb');
+  else if(action==='profiles')show('who',`[data-prof=${store.cur}]`);
+  else if(action==='settings')layer==='settings'?show('home','[data-act=settings]'):show('settings','[data-theme][aria-pressed=true]');
+  else if(action&&action.startsWith('app:'))openApp(action.slice(4));
+}
+
 // ---- remote keys (keyboard stand-ins: arrows, Enter, Esc, S, M, 1-4) ----
 let holdT=null,held=false,idleT;
 function idle(){clearTimeout(idleT);if(st.ambient!=='off'&&layer==='home')idleT=setTimeout(()=>show('amb'),+st.ambient*60000)}
@@ -82,10 +94,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Escape'||k==='Backspace'||c===10009){e.preventDefault();if(layer==='place')show('settings','[data-act=place]');else if(layer==='calp')show('settings','[data-act=cal]');else if(layer!=='home')show('home','[data-act=settings]');return}
   if(k==='s'||k==='S'||c===10133){e.preventDefault();layer==='settings'?show('home','[data-act=settings]'):show('settings','[data-theme][aria-pressed=true]');return}
   if(!a)return;
-  if(a.type==='red'){st.theme=HC.cycle(['auto',...KNOWN.themes],st.theme);save();flash();apply();toast('Theme: '+(st.theme==='auto'?'Follows the day':THEMES[st.theme].name))}
-  else if(a.type==='green'){st.pattern=HC.cycle(KNOWN.patterns,st.pattern);save();flash();apply();toast('Pattern: '+PATTERNS[st.pattern].name)}
-  else if(a.type==='yellow')show('amb');
-  else if(a.type==='blue')show('who',`[data-prof=${store.cur}]`);
+  if(HC.COLOURS.includes(a.type))colourKey(st.keys[a.type]);
 });
 document.addEventListener('keyup',e=>{if((e.key==='Enter'||e.key===' ')&&holdT){clearTimeout(holdT);holdT=null;if(!held)act(document.activeElement)}});
 try{tizen.tvinputdevice.registerKeyBatch(['ColorF0Red','ColorF1Green','ColorF2Yellow','ColorF3Blue'])}catch(e){}
