@@ -13,10 +13,13 @@ function renderHome(){
   const p=profile(store.cur);
   $('profChip').style.setProperty('--hi',`var(--c${p.ink+1})`);
   $('profChip').innerHTML=avatar(p,52)+`<span>${esc(p.name)}</span>`;
-  $('cont').innerHTML=SHOWS.map(([n,e,pr,v],k)=>`<button class="f glass tint rounded-[20px] p-3 w-[340px] flex flex-col gap-2.5 text-left" style="color:var(--ink);${hue(k+1)}" data-app="${n}">
-    <div class="poster w-full" style="--a:var(--c${k%5+1});--b:var(--c${(k+2)%5+1});--k:var(--c${(k+3)%5+1})">${POSTER[v]}<span class="t">${n}</span></div>
-    <div class="flex justify-between px-1 text-[22px]"><span class="soft">${e}</span><span class="soft tnum">${Math.round(pr*100)}%</span></div>
-    <div class="bar mx-1"><b style="width:${pr*100}%"></b></div></button>`).join('');
+  const row=HC.rowApps(st);
+  $('contH').textContent=st.row==='pinned'?'Pinned':'Recent apps';
+  $('cont').closest('section').classList.toggle('hide',st.row==='off');
+  $('cont').innerHTML=row.length?row.map(({name,t},k)=>{const j=Math.max(0,APPS.findIndex(a=>a[0]===name))+k;return `<button class="f glass tint rounded-[20px] p-3 w-[340px] flex flex-col gap-2.5 text-left" style="color:var(--ink);${hue(j+1)}" data-app="${esc(name)}">
+    <div class="poster w-full" style="--a:var(--c${j%5+1});--b:var(--c${(j+2)%5+1});--k:var(--c${(j+3)%5+1})">${POSTER[j%POSTER.length]}<span class="t">${esc(name)}</span></div>
+    <div class="flex justify-between px-1 text-[22px]"><span class="soft">${t?HC.agoText(t):'Pinned'}</span></div></button>`}).join('')
+    :`<p class="soft text-[26px] m-0 py-6">${st.row==='pinned'?'Pin apps in Settings › First row.':'Apps you open from Halftone show up here.'}</p>`;
   const vis=st.order.filter(n=>!st.hidden.includes(n));
   $('apps').innerHTML=vis.map((n,j)=>{const k=APPS.findIndex(a=>a[0]===n),icon=k<0&&st.icons!=='letter'?appIcon(n):'';
     const glyph=k<0?`<span class="mark serif">${esc(HC.appInitials(n))}</span>`:`<span class="ico">${svg(APPS[k][1],40)}</span>`;

@@ -38,6 +38,8 @@ function renderSettings(){
     +seg('Quiet hours until','quietTo',[['5','5 am'],['6','6 am'],['7','7 am'],['8','8 am']])
     +seg('Break reminder after','breakAfter',[['60','1 h'],['90','1½ h'],['120','2 h'],['180','3 h'],['0','Never']])
     +seg("Ask who's watching at start",'ask',[['true','Yes'],['false','No']],store.ask)
+    +seg('First row','row',[['recent','Recent apps'],['pinned','Pinned apps'],['off','Hidden']])
+    +(st.row==='pinned'?`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Pinned apps</span><button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="pins">${st.pinned.length?`${st.pinned.length} pinned · Change`:'Choose apps'}</button></div>`:'')
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Apps on the home screen</span><button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="addApp">Add an app</button></div>`
     +seg('Added app icons','icons',[['printed','Printed'],['letter','Letters'],['original','Original']])
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Hidden apps</span>${st.hidden.length?`<button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="unhide">Show ${st.hidden.length} hidden</button>`:'<span class="soft text-[23px]">None hidden</span>'}</div>`;

@@ -8,7 +8,8 @@ test.describe('home screen', () => {
     await expect(page.locator('#sess')).toHaveText(/^0:00:\d{2}$/);
     await expect(page.locator('#wTemp')).toHaveText(/°$/);
     await expect(page.locator('#wDays > div')).toHaveCount(5);
-    await expect(page.locator('#cont button')).toHaveCount(4);
+    await expect(page.locator('#cont button')).toHaveCount(0);
+    await expect(page.locator('#cont')).toHaveText('Apps you open from Halftone show up here.');
     await expect(page.locator('#apps button')).toHaveCount(9);
     expect(errors).toEqual([]);
   });
@@ -25,19 +26,28 @@ test.describe('home screen', () => {
     expect(external).toEqual([]);
   });
 
-  test('starts on the first continue-watching card', async ({ page }) => {
+  test('starts on the first app, and later on the most recent one', async ({ page }) => {
     await openApp(page);
-    expect((await focused(page)).app).toBe('The Long Tide');
+    expect((await focused(page)).tile).toBe('Live TV');
+    await press(page, 'ArrowRight', 2);
+    await press(page, 'Enter');
+    await expect(page.locator('#cont [data-app]')).toHaveText([/Netflix\s*Just now/]);
+    expect((await focused(page)).tile).toBe('Netflix');        // focus stays put while the row updates
+    await page.reload();
+    await expect.poll(() => focused(page).then((f) => f && f.app)).toBe('Netflix');
+    expect((await focused(page)).tile).toBeNull();             // the card, not the tile
   });
 
   test('arrow keys move focus between rows and along a row', async ({ page }) => {
     await openApp(page);
-    await press(page, 'ArrowDown');
+    await press(page, 'Enter');                                 // opening Live TV puts it on the recent row
+    await expect(page.locator('#cont [data-app]')).toHaveCount(1);
     expect((await focused(page)).tile).toBe('Live TV');
     await press(page, 'ArrowRight', 2);
     expect((await focused(page)).tile).toBe('Netflix');
+    await press(page, 'ArrowLeft', 2);
     await press(page, 'ArrowUp');
-    expect((await focused(page)).app).toBeTruthy();
+    expect((await focused(page)).app).toBe('Live TV');
     expect((await focused(page)).tile).toBeNull();
   });
 
@@ -50,7 +60,6 @@ test.describe('home screen', () => {
 
   test('OK on an app shows that it is opening', async ({ page }) => {
     await openApp(page);
-    await press(page, 'ArrowDown');
     await press(page, 'Enter');
     await expect(page.locator('#toast')).toHaveText('Opening Live TV…');
   });
@@ -287,7 +296,6 @@ test.describe('features', () => {
 
   test('tiles can be moved and hidden with the remote, then restored', async ({ page }) => {
     await openApp(page);
-    await press(page, 'ArrowDown');
     await press(page, 'm');
     await expect(page.locator('[data-tile="Live TV"]')).toHaveClass(/moving/);
     await press(page, 'ArrowRight');
@@ -306,7 +314,6 @@ test.describe('features', () => {
 
   test('holding OK on a tile starts moving it', async ({ page }) => {
     await openApp(page);
-    await press(page, 'ArrowDown');
     await page.keyboard.down('Enter');
     await page.waitForTimeout(700);
     await page.keyboard.up('Enter');
@@ -400,6 +407,29 @@ test('added app icons are printed in the theme ink, or shown as letters', async 
   await expect(page.locator('[data-tile="Stan"] img.appicon')).toHaveAttribute('src', icon);
   await page.locator('[data-pref="icons"][data-val="letter"]').dispatchEvent('click');
   await expect(page.locator('[data-tile="Stan"] .mark')).toHaveText('S');
+});
+
+test('the first row can show pinned apps, or be hidden', async ({ page }) => {
+  await openApp(page);
+  await press(page, 's');
+  await page.locator('[data-pref="row"][data-val="pinned"]').dispatchEvent('click');
+  await expect(page.locator('#contH')).toHaveText('Pinned');
+  await expect(page.locator('#cont')).toHaveText('Pin apps in Settings › First row.');
+  await page.locator('[data-act="pins"]').dispatchEvent('click');
+  await page.locator('[data-pinapp="YouTube"]').dispatchEvent('click');
+  await page.locator('[data-pinapp="Spotify"]').dispatchEvent('click');
+  await expect(page.locator('[data-pinapp="YouTube"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-pinapp="Spotify"]').dispatchEvent('click');
+  await press(page, 'Escape');
+  await expect(page.locator('[data-act="pins"]')).toHaveText('1 pinned · Change');
+  await press(page, 'Escape');
+  await expect(page.locator('#cont [data-app]')).toHaveText([/YouTube\s*Pinned/]);
+  await press(page, 's');
+  await page.locator('[data-pref="row"][data-val="off"]').dispatchEvent('click');
+  await press(page, 'Escape');
+  await expect(page.locator('#cont')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#cont')).toBeHidden();
 });
 
 test('the web demo offers sample apps to add', async ({ page }) => {
@@ -763,7 +793,7 @@ test('TV diagnostics report frame rate and key latency, and take remote presses 
   await expect.poll(() => reports.find((r) => r.type === 'hello')).toBeTruthy();
   await expect.poll(() => reports.find((r) => r.type === 'key' && r.key === 'ArrowDown'), { timeout: 8000 }).toBeTruthy();
   await expect.poll(() => reports.find((r) => r.type === 'styles'), { timeout: 8000 }).toBeTruthy();
-  expect((await focused(page)).tile).toBeTruthy();          // the press moved focus down to the app row
+  expect((await focused(page)).app).toBeTruthy();           // the press reached the launcher (focus moved off the first tile)
   await expect.poll(() => reports.find((r) => r.type === 'fps'), { timeout: 8000 }).toBeTruthy();
   expect(reports.find((r) => r.type === 'fps').fps).toBeGreaterThan(0);
 });

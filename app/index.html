@@ -53,7 +53,7 @@
 
     <div class="flex flex-col gap-7 mt-auto">
       <section data-sec="continue">
-        <h2 class="text-[30px] font-normal soft mb-4">Continue watching</h2>
+        <h2 class="text-[30px] font-normal soft mb-4" id="contH">Recent apps</h2>
         <div class="flex gap-6" id="cont"></div>
       </section>
       <section data-sec="apps">
@@ -118,6 +118,17 @@
       <div id="addList" class="grid grid-cols-4 gap-4 max-h-[640px] overflow-hidden p-1"></div>
       <div class="flex justify-end">
         <button class="f rounded-full px-9 py-4 text-[26px] font-medium" style="background:var(--ink);color:var(--paper)" data-act="addClose">Done</button>
+      </div>
+    </div>
+  </div>
+
+<!-- PINNED APPS -->
+  <div id="pins" class="ov off" style="background:var(--dim)">
+    <div class="glass absolute left-[260px] top-[90px] rounded-[32px] w-[1400px] p-12 flex flex-col gap-7" style="background:var(--paper)">
+      <div class="flex justify-between items-baseline"><h1 class="serif text-[56px] font-normal m-0">Pinned apps</h1><span class="soft text-[26px]">OK to pin or unpin</span></div>
+      <div id="pinList" class="grid grid-cols-4 gap-4 max-h-[640px] overflow-hidden p-1"></div>
+      <div class="flex justify-end">
+        <button class="f rounded-full px-9 py-4 text-[26px] font-medium" style="background:var(--ink);color:var(--paper)" data-act="pinsClose">Done</button>
       </div>
     </div>
   </div>
