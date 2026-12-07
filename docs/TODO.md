@@ -30,3 +30,4 @@ Open work is tracked as [GitHub issues](https://github.com/Ranjandas/halftone/is
 - [x] Weather provider chosen: Open-Meteo, free and keyless ([docs/weather.md](weather.md)) (#12)
 - [x] Live weather card: Open-Meteo forecast, place search or detect, 30-minute refresh, cached with a calm offline state (#13)
 - [x] Weather wallpaper follows live conditions, with night variants and a gentle fade between them (#14)
+- [x] Follows the day switches at the real sunrise and sunset, with a theme per part of the day (#15)

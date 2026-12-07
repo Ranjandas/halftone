@@ -6,8 +6,12 @@
 const fit=()=>{const de=document.documentElement,k=Math.min((de.clientWidth||innerWidth)/1920,(de.clientHeight||innerHeight)/1080);stage.style.transform=`scale(${k}) translate(-50%,-50%)`;stage.dataset.k=k};
 addEventListener('resize',fit);fit();
 
-const now=()=>{const d=new Date();if(prev.hour!==null)d.setHours(prev.hour,d.getMinutes());return d};
-const themeKey=()=>HC.resolveTheme(st.theme,now().getHours());
+const isoDate=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+/** Today's sunrise and sunset at the weather location (minutes after midnight), or null without a forecast. */
+const sunToday=()=>HC.sunTimes(wx(),isoDate(new Date()));
+/** The time shown, or a moment inside the previewed part of the day. */
+const now=()=>{const d=new Date();if(prev.part){const m=HC.dayPartMiddle(prev.part,sunToday());d.setHours(Math.floor(m/60),m%60)}return d};
+const themeKey=()=>{const d=now();return HC.resolveTheme(st.theme,d.getHours(),{minute:d.getMinutes(),sun:sunToday(),themes:st.dayThemes})};
 let shown='';
 
 function apply(){

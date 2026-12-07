@@ -2,9 +2,19 @@
    Classic script: top-level names are shared with the other app/js files, which index.html loads in order. */
 'use strict';
 // ---- settings ----
+const clockText=(mins,h24)=>{const d=new Date();d.setHours(Math.floor(((mins%1440)+1440)%1440/60),((mins%60)+60)%60);const c=HC.clockParts(d,h24);return c.hours+':'+c.minutes+(c.suffix?' '+c.suffix.toLowerCase():'')};
+/** Follows the day: which theme each part of the day uses, and when each part starts today. */
+function renderDayThemes(){
+  const sun=sunToday(),b=HC.dayPartBounds(sun);
+  $('dayNote').textContent=sun?`Times follow sunrise and sunset in ${place().name}`:'Fixed times until the weather loads';
+  $('dayThemes').innerHTML=DAYPART.map(([,,label,key])=>`<div class="flex items-center justify-between gap-6 text-[26px]"><span>${label} <span class="soft text-[22px]">from ${clockText(b[key],st.h24)}</span></span><div class="flex gap-2">${
+    Object.entries(THEMES).map(([k,t])=>`<button class="f seg swp rounded-[14px] w-[58px] h-[50px] flex items-center justify-center" style="background:${t.paper}" data-dpart="${key}" data-val="${k}" aria-pressed="${st.dayThemes[key]===k}" aria-label="${label}: ${t.name}" title="${t.name}"><span style="width:22px;height:22px;border-radius:50%;background:${t.c[0]};border:2px solid ${t.ink}"></span></button>`).join('')}</div></div>`).join('');
+}
+
 function renderSettings(){
   $('setFor').textContent='for '+PROFILES.find(x=>x[0]===store.cur)[1];
-  const dayBands=DAYPART.map(p=>`<span style="flex:1;background:${THEMES[p[1]].paper}"><span style="display:block;margin:18px auto;width:34px;height:34px;border-radius:50%;background:${THEMES[p[1]].c[0]}"></span></span>`).join('');
+  const dayBands=DAYPART.map(p=>THEMES[st.dayThemes[p[3]]]).map(t=>`<span style="flex:1;background:${t.paper}"><span style="display:block;margin:18px auto;width:34px;height:34px;border-radius:50%;background:${t.c[0]}"></span></span>`).join('');
+  renderDayThemes();
   $('themes').innerHTML=`<button class="f rounded-[22px] p-3 flex flex-col gap-3 text-left ${st.theme==='auto'?'glass':''}" style="color:var(--ink)" data-theme="auto" aria-pressed="${st.theme==='auto'}"><div class="sw flex">${dayBands}</div><div class="px-2 text-[24px]">Follows the day</div></button>`
    +Object.entries(THEMES).map(([k,t])=>`<button class="f rounded-[22px] p-3 flex flex-col gap-3 text-left ${st.theme===k?'glass':''}" style="color:var(--ink);--hi:${t.c[0]}" data-theme="${k}" aria-pressed="${st.theme===k}">
     <div class="sw" style="background:${t.paper};--p:${t.paper}">${t.c.slice(0,4).map((c,i)=>`<i style="background:${c};left:${[-20,50,0,90][i]}px;top:${[-30,0,40,-20][i]}px"></i>`).join('')}<b></b><em style="color:${t.ink}">Aa</em></div>
@@ -22,7 +32,7 @@ function renderSettings(){
     +seg('Gentle wind-down','wind',[['true','On'],['false','Off']])
     +seg("Ask who's watching at start",'ask',[['true','Yes'],['false','No']],store.ask)
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Hidden apps</span>${st.hidden.length?`<button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="unhide">Show ${st.hidden.length} hidden</button>`:'<span class="soft text-[23px]">None hidden</span>'}</div>`;
-  $('preview').innerHTML=seg('Time of day','hour',[['live','Live'],['6','Dawn'],['12','Day'],['17','Golden'],['23','Night']],prev.hour===null?'live':prev.hour,'prev')
+  $('preview').innerHTML=seg('Time of day','part',[['live','Live'],['dawn','Dawn'],['day','Day'],['golden','Golden'],['night','Night']],prev.part||'live','prev')
     +seg('Session length','late',[['false','Live'],['true','2 h 15 m']],prev.late,'prev')
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Ambient mode</span><button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="ambient">Start now</button></div>`
     +`<div class="flex items-center justify-between gap-6 text-[26px]"><span>Profiles</span><button class="f glass rounded-full px-6 py-3 text-[23px]" style="color:var(--ink)" data-act="who">Switch profile</button></div>`;
