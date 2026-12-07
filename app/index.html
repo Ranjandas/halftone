@@ -83,6 +83,7 @@
       <section><h2 class="text-[28px] soft mb-5">Show on home screen</h2><div class="grid grid-cols-4 gap-4" id="toggles"></div></section>
       <section><h2 class="text-[28px] soft mb-1">Colour buttons</h2><p class="soft text-[22px] mt-0 mb-5">Press OK on a button to change what it does.</p><div id="keyset" class="grid grid-cols-4 gap-4"></div></section>
       <section><h2 class="text-[28px] soft mb-5">Preferences</h2><div id="prefs" class="grid grid-cols-2 gap-x-14 gap-y-4"></div></section>
+      <section><h2 class="text-[28px] soft mb-5">Profiles</h2><div id="profRows" class="flex flex-col gap-4"></div><div id="profMore" class="flex gap-3 mt-5 flex-wrap"></div></section>
       <section><h2 class="text-[28px] soft mb-1">Try it out</h2><p class="soft text-[22px] mt-0 mb-5">Preview controls for the mock-up. They are not saved.</p><div id="preview" class="grid grid-cols-2 gap-x-14 gap-y-4"></div></section>
     </div>
   </div>
@@ -124,6 +125,32 @@
     </div>
   </div>
 
+<!-- TEXT PROMPT -->
+  <div id="ask" class="ov off" style="background:var(--dim)">
+    <div class="glass absolute left-[460px] top-[200px] rounded-[32px] w-[1000px] p-12 flex flex-col gap-7" style="background:var(--paper)">
+      <h1 class="serif text-[56px] font-normal m-0" id="askTitle"></h1>
+      <input id="askQ" class="f glass rounded-full px-8 py-4 text-[30px]" style="color:var(--ink);background:var(--card)" autocomplete="off" spellcheck="false" maxlength="40">
+      <p id="askMsg" class="soft text-[24px] m-0 min-h-[32px]"></p>
+      <div class="flex gap-4 justify-end">
+        <button class="f glass rounded-full px-8 py-4 text-[26px]" style="color:var(--ink)" data-act="askCancel">Cancel</button>
+        <button class="f rounded-full px-9 py-4 text-[26px] font-medium" style="background:var(--ink);color:var(--paper)" data-act="askSave">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN PAD -->
+  <div id="pin" class="ov off flex flex-col items-center justify-center gap-8" style="background:color-mix(in srgb,var(--paper) 94%,transparent)">
+    <h1 class="serif font-normal text-[60px] m-0" id="pinTitle"></h1>
+    <div id="pinDots" class="flex gap-6"></div>
+    <p id="pinMsg" class="soft text-[26px] m-0 min-h-[36px]"></p>
+    <div class="grid grid-cols-3 gap-4">
+      <button class="f glass rounded-[22px] w-[130px] h-[100px] text-[44px] serif" style="color:var(--ink)" data-digit="1">1</button><button class="f glass rounded-[22px] w-[130px] h-[100px] text-[44px] serif" style="color:var(--ink)" data-digit="2">2</button><button class="f glass rounded-[22px] w-[130px] h-[100px] text-[44px] serif" style="color:var(--ink)" data-digit="3">3</button>
+      <button class="f glass rounded-[22px] w-[130px] h-[100px] text-[44px] serif" style="color:var(--ink)" data-digit="4">4</button><button class="f glass rounded-[22px] w-[130px] h-[100px] text-[44px] serif" style="color:var(--ink)" data-digit="5">5</button><button class="f glass rounded-[22px] w-[130px] h-[100px] text-[44px] serif" style="color:var(--ink)" data-digit="6">6</button>
+      <button class="f glass rounded-[22px] w-[130px] h-[100px] text-[44px] serif" style="color:var(--ink)" data-digit="7">7</button><button class="f glass rounded-[22px] w-[130px] h-[100px] text-[44px] serif" style="color:var(--ink)" data-digit="8">8</button><button class="f glass rounded-[22px] w-[130px] h-[100px] text-[44px] serif" style="color:var(--ink)" data-digit="9">9</button>
+      <button class="f glass rounded-[22px] w-[130px] h-[100px] text-[24px]" style="color:var(--ink)" data-act="pinCancel">Cancel</button><button class="f glass rounded-[22px] w-[130px] h-[100px] text-[44px] serif" style="color:var(--ink)" data-digit="0">0</button><button class="f glass rounded-[22px] w-[130px] h-[100px] text-[24px]" style="color:var(--ink)" data-act="pinBack">Delete</button>
+    </div>
+  </div>
+
   <!-- AMBIENT (burn-in safe) -->
   <div id="amb" class="ov off" style="background:color-mix(in srgb,var(--paper) 35%,transparent)">
     <div class="clk absolute left-[560px] top-[300px] flex flex-col gap-4" id="ambClk">
@@ -142,6 +169,7 @@
 <script src="./js/data.js"></script>
 <script src="./js/words.js"></script>
 <script src="./js/storage.js"></script>
+<script src="./js/profiles.js"></script>
 <script src="./js/weather.js"></script>
 <script src="./js/calendar.js"></script>
 <script src="./js/wallpaper.js"></script>

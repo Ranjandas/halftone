@@ -3,14 +3,14 @@
 'use strict';
 // ---- overlays ----
 let layer='home';
-const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl,calp:calEl};
+const layers={home,settings:setEl,who:whoEl,amb:ambEl,place:placeEl,calp:calEl,ask:askEl,pin:pinEl};
 function show(name,focusSel){
-  for(const k of ['settings','who','amb','place','calp'])layers[k].classList.toggle('off',k!==name);
+  for(const k of ['settings','who','amb','place','calp','ask','pin'])layers[k].classList.toggle('off',k!==name);
   if(layer==='amb'&&name!=='amb')resetSession();
   layer=name;ambOn=name==='amb';
   home.style.visibility=name==='amb'?'hidden':'';
   if(name==='settings'){$('panel').style.transform='';$('panel').dataset.off=0;renderSettings()}
-  if(name==='who')$('whoList').innerHTML=PROFILES.map(([id,n,c])=>`<button class="f rounded-[28px] p-6 flex flex-col items-center gap-5 text-[34px]" style="color:var(--ink);--hi:var(--c${c+1})" data-prof="${id}"><span class="av">${n[0]}</span><span>${n}</span></button>`).join('');
+  if(name==='who')$('whoList').innerHTML=profiles().map(p=>`<button class="f rounded-[28px] p-6 flex flex-col items-center gap-5 text-[34px]" style="color:var(--ink);--hi:var(--c${p.ink%5+1})" data-prof="${p.id}">${avatar(p)}<span>${esc(p.name)}</span></button>`).join('');
   if(name==='amb'){shift();flash()}
   if(name==='place')renderPlaces('')
   if(name==='calp'){$('calQ').value=store.calendar||'';$('calMsg').textContent=''}
@@ -21,7 +21,6 @@ let ambOn=false;
 function shift(){const n=HC.ambientNudge();$('ambClk').style.transform=`translate(${n.x}px,${n.y}px)`}
 let tt;function toast(m,ms=1800){const e=$('toast');e.textContent=m;e.classList.remove('off');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('off'),ms)}
 function rerender(sel){apply();renderHome();save();renderSettings();setEl.querySelector(sel)?.focus({preventScroll:true})}
-function switchProfile(id){save();store.cur=id;st=load(id);save();flash();apply();renderHome();show('home','[data-app]');toast(`Hi, ${PROFILES.find(x=>x[0]===id)[1]}`)}
 
 // ---- weather location picker: search Open-Meteo's place names, or detect from the internet address ----
 let placeResults=[];

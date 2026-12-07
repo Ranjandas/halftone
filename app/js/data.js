@@ -40,7 +40,6 @@ const KEY_LABEL={theme:'Theme',pattern:'Pattern',motion:'Motion',ambient:'Ambien
 const keyLabel=a=>a.startsWith('app:')?a.slice(4):KEY_LABEL[a]||a;
 const SECS=[['edition','Morning edition'],['greeting','Greeting'],['clock','Clock'],['date','Date'],['session','Session timer'],['weather','Weather'],['forecast','5-day forecast'],['continue','Continue watching'],['apps','Apps'],['inputs','Inputs'],['hints','Remote hints']];
 const SHOWS=[['The Long Tide','S2 · E4',.62,0],['Small Kitchens','E7 · 18 min left',.3,1],['Northern Lines','S1 · E2',.8,2],['Orbit Club','Film · 52 min left',.45,3]];
-const PROFILES=[['you','You',0],['guest','Guest',1],['kids','Kids',2]];
 const PATTERNS={
   dots:{name:'Halftone',r:15,m:n=>`radial-gradient(circle,#000 ${n*.3}px,transparent ${n*.46}px) 0 0/${n}px ${n}px`},
   lines:{name:'Engraved',r:-30,m:n=>`repeating-linear-gradient(0deg,#000 0 ${n*.38}px,transparent ${n*.38}px ${n}px)`},

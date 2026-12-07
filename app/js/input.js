@@ -6,7 +6,13 @@ function act(b){
   const d=b.dataset;
   if(d.tile&&moving)return endMove(false);
   if(d.app)openApp(d.app);
-  else if(d.act==='settings')show('settings','[data-theme][aria-pressed=true]');
+  else if(d.act==='settings')openSettings();
+  else if(d.pact)profileAction(d.pact,d.pid);
+  else if(d.act==='askSave')submitAsk();
+  else if(d.act==='askCancel')cancelAsk();
+  else if(d.digit)pinDigit(d.digit);
+  else if(d.act==='pinBack')pinBackspace();
+  else if(d.act==='pinCancel')cancelPin();
   else if(d.act==='close')show('home','[data-act=settings]');
   else if(d.act==='who')show('who',`[data-prof=${store.cur}]`);
   else if(d.act==='ambient')show('amb');
@@ -20,7 +26,7 @@ function act(b){
   else if(d.act==='calRemove'){setCalendar('');toast('Calendar line removed');show('settings','[data-act=cal]')}
   else if(d.act==='calCancel')show('settings','[data-act=cal]');
   else if(d.act==='unhide'){st.hidden=[];rerender('[data-pref=motion]')}
-  else if(d.act==='reset'){st=store.cur==='kids'?KIDS():DEF();flash();rerender('[data-act=reset]')}
+  else if(d.act==='reset'){st=defaultsFor(store.cur);flash();rerender('[data-act=reset]')}
   else if(d.prof)switchProfile(d.prof);
   else if(d.pat){st.pattern=d.pat;flash();rerender(`[data-pat=${d.pat}]`)}
   else if(d.dpart){st.dayThemes={...st.dayThemes,[d.dpart]:d.val};if(st.theme!=='auto')st.theme='auto';flash();rerender(`[data-dpart=${d.dpart}][data-val=${d.val}]`)}
@@ -67,7 +73,7 @@ function colourKey(action){
   else if(action==='motion'){st.motion=HC.cycle(['still','calm','eink'],st.motion);save();flash();apply();toast('Motion: '+{still:'Still',calm:'Flowing',eink:'E-ink steps'}[st.motion])}
   else if(action==='ambient')show('amb');
   else if(action==='profiles')show('who',`[data-prof=${store.cur}]`);
-  else if(action==='settings')layer==='settings'?show('home','[data-act=settings]'):show('settings','[data-theme][aria-pressed=true]');
+  else if(action==='settings')layer==='settings'?show('home','[data-act=settings]'):openSettings();
   else if(action&&action.startsWith('app:'))openApp(action.slice(4));
 }
 
@@ -77,11 +83,18 @@ function idle(){clearTimeout(idleT);if(st.ambient!=='off'&&layer==='home')idleT=
 document.addEventListener('keydown',e=>{
   idle();const k=e.key,c=e.keyCode,a=HC.remoteAction(k,c),dir=a&&a.type==='move'?a.dir:null;
   if(layer==='amb'){e.preventDefault();show('home');return}
+  // the PIN pad: number keys type digits, Back cancels
+  if(layer==='pin'){
+    if(/^[0-9]$/.test(k)){e.preventDefault();pinDigit(k);return}
+    if(k==='Backspace'){e.preventDefault();pinBackspace();return}
+    if(k==='Escape'||c===10009){e.preventDefault();cancelPin();return}
+  }
+  if(layer==='ask'&&(k==='Escape'||c===10009)){e.preventDefault();cancelAsk();return}
   // typing in a text field (the TV shows its on-screen keyboard): leave keys to the field, except
   // OK or the keyboard's Done (65376) to search, Up and Down to leave it, Right at the end of the text, and Back
   const field=e.target&&e.target.tagName==='INPUT'?e.target:null;
   if(field){
-    if(k==='Enter'||c===65376){e.preventDefault();field.id==='calQ'?saveCalendar():searchPlaces();return}
+    if(k==='Enter'||c===65376){e.preventDefault();field.id==='calQ'?saveCalendar():field.id==='askQ'?submitAsk():searchPlaces();return}
     const atEnd=field.selectionStart===field.value.length;
     if(!(dir==='u'||dir==='d'||(dir==='r'&&atEnd)||k==='Escape'||c===10009))return;
   }
@@ -92,7 +105,7 @@ document.addEventListener('keydown',e=>{
     if(cur?.dataset?.tile){holdT=setTimeout(()=>{held=true;holdT=null;startMove(cur.dataset.tile)},550)}else if(cur?.closest?.('#stage'))act(cur);return}
   if((k==='m'||k==='M')&&cur?.dataset?.tile){e.preventDefault();startMove(cur.dataset.tile);return}
   if(k==='Escape'||k==='Backspace'||c===10009){e.preventDefault();if(layer==='place')show('settings','[data-act=place]');else if(layer==='calp')show('settings','[data-act=cal]');else if(layer!=='home')show('home','[data-act=settings]');return}
-  if(k==='s'||k==='S'||c===10133){e.preventDefault();layer==='settings'?show('home','[data-act=settings]'):show('settings','[data-theme][aria-pressed=true]');return}
+  if(k==='s'||k==='S'||c===10133){e.preventDefault();layer==='settings'?show('home','[data-act=settings]'):openSettings();return}
   if(!a)return;
   if(HC.COLOURS.includes(a.type))colourKey(st.keys[a.type]);
 });

@@ -509,3 +509,80 @@ test.describe('morning edition', () => {
     expect(await page.evaluate(() => new Set(WORDS.map((w) => w[0])).size)).toBe(await page.evaluate(() => WORDS.length));
   });
 });
+
+test.describe('editable profiles', () => {
+  const pinPad = async (page, digits) => { for (const d of digits) await page.locator(`#pin [data-digit="${d}"]`).click(); };
+
+  test('rename a profile, give it a picture, and add one', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-pact="rename"][data-pid="you"]').click();
+    await expect(page.locator('#askQ')).toBeFocused();
+    await expect(page.locator('#askQ')).toHaveValue('You');
+    await page.locator('#askQ').fill('');
+    await page.keyboard.type('Sam');
+    await press(page, 'Enter');
+    await expect(page.locator('#settings')).not.toHaveClass(/off/);
+    await expect(page.locator('#setFor')).toHaveText('for Sam');
+    await page.locator('[data-pact="avatar"][data-pid="you"]').click();
+    await expect(page.locator('#profChip svg')).toHaveCount(1);
+    await page.locator('[data-pact="add"]').click();
+    await page.keyboard.type('Nan');
+    await page.locator('[data-act="askSave"]').click();
+    await press(page, 'Escape');
+    await expect(page.locator('#profChip')).toContainText('Sam');
+    await press(page, '4');
+    await expect(page.locator('#whoList [data-prof] > span:last-child')).toHaveText(['Sam', 'Guest', 'Kids', 'Nan']);
+    await page.locator('#whoList [data-prof]').last().click();
+    await expect(page.locator('#toast')).toHaveText('Hi, Nan');
+    await page.reload();
+    await expect(page.locator('#profChip')).toContainText('Nan');
+  });
+
+  test('an empty name is refused', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-pact="add"]').click();
+    await press(page, 'Enter');
+    await expect(page.locator('#askMsg')).toHaveText('Type a name first.');
+    await press(page, 'Escape');
+    await expect(page.locator('#settings')).not.toHaveClass(/off/);
+  });
+
+  test('remove a profile, but never the one in use or the last grown-up', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await expect(page.locator('[data-pact="remove"][data-pid="you"]')).toHaveCount(0);
+    await page.locator('[data-pact="remove"][data-pid="guest"]').click();
+    await expect(page.locator('[data-row]')).toHaveCount(2);
+    await expect(page.locator('[data-pact="kids"][data-pid="you"]')).toHaveCount(0);
+    await expect(page.locator('[data-pact="remove"][data-pid="kids"]')).toHaveCount(1);
+  });
+
+  test('with a PIN, leaving Kids and opening settings there need it', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await page.locator('[data-pact="pin"]').click();
+    await expect(page.locator('#pinTitle')).toHaveText('Choose a 4-digit PIN');
+    await pinPad(page, '2468');
+    await expect(page.locator('#pinTitle')).toHaveText('Enter it again');
+    await pinPad(page, '2468');
+    await expect(page.locator('#toast')).toHaveText('Kids PIN set');
+    await press(page, 'Escape');
+    await press(page, '4');
+    await page.locator('[data-prof="kids"]').click();
+    await expect(page.locator('#toast')).toHaveText('Hi, Kids');
+    await press(page, 's');
+    await expect(page.locator('#pin')).not.toHaveClass(/off/);
+    await expect(page.locator('#pinTitle')).toHaveText('PIN to open settings');
+    await press(page, 'Escape');
+    await expect(page.locator('#settings')).toHaveClass(/off/);
+    await press(page, '4');
+    await page.locator('[data-prof="you"]').click();
+    await expect(page.locator('#pinTitle')).toHaveText('PIN to leave Kids');
+    await pinPad(page, '1111');
+    await expect(page.locator('#pinMsg')).toHaveText('Wrong PIN. Try again.');
+    for (const d of '2468') await press(page, d);           // number keys work too
+    await expect(page.locator('#toast')).toHaveText('Hi, You');
+  });
+});
