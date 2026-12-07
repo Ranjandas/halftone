@@ -10,11 +10,16 @@
   /** Parts of the day for the "Follows the day" theme: [start hour, theme key, label]. */
   const DAYPART = [[5, 'riso', 'Dawn'], [9, 'seaglass', 'Day'], [16, 'kraft', 'Golden hour'], [19, 'nightpaper', 'Night']];
 
-  /** Weather icon -> [wallpaper pattern, rotation in degrees] for the "Weather" pattern. */
+  /**
+   * Weather icon -> [wallpaper pattern, rotation in degrees, falling motion] for the "Weather" pattern.
+   * Falling motion slides the screen downwards: 'rain' (steady), 'storm' (fast) or 'snow' (slow drift).
+   */
   const WEATHER_PATTERN = {
-    sun: ['dots', 15], pc: ['hatch', 45], cloud: ['stipple', 0], rain: ['lines', 72],
-    fog: ['stipple', 0], snow: ['dither', 0], storm: ['lines', 72],
+    sun: ['dots', 15], pc: ['hatch', 45], cloud: ['stipple', 0], fog: ['stipple', 0],
+    rain: ['lines', 72, 'rain'], storm: ['lines', 60, 'storm'], snow: ['dither', 0, 'snow'],
   };
+  /** After dark: a clear sky prints as soft rings (moonlight), cloud as a finer, flatter hatch. */
+  const WEATHER_PATTERN_NIGHT = { ...WEATHER_PATTERN, sun: ['ripple', 0], pc: ['hatch', 0] };
 
   /** Which part of the day an hour (0-23) falls in. Hours before 5 am count as night. */
   function dayPart(hour) {
@@ -29,10 +34,15 @@
     return choice === 'auto' ? dayPart(hour)[1] : choice;
   }
 
-  /** The concrete pattern and rotation for a chosen pattern, given the current weather icon. */
-  function resolvePattern(choice, weatherIcon, baseRotation) {
-    if (choice !== 'weather') return [choice, baseRotation];
-    return WEATHER_PATTERN[weatherIcon] || WEATHER_PATTERN.sun;
+  /**
+   * The concrete [pattern, rotation, falling motion] for a chosen pattern, given the current weather icon
+   * and whether the sun is up there. Only the Weather pattern changes with the weather.
+   */
+  function resolvePattern(choice, weatherIcon, baseRotation, isDay = true) {
+    if (choice !== 'weather') return [choice, baseRotation, null];
+    const table = isDay === false ? WEATHER_PATTERN_NIGHT : WEATHER_PATTERN;
+    const [p, r, fall = null] = table[weatherIcon] || table.sun;
+    return [p, r, fall];
   }
 
   function greeting(hour) {
@@ -381,7 +391,7 @@
 
   return {
     normaliseName, findInstalledApp,
-    DAYPART, WEATHER_PATTERN, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
+    DAYPART, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,
     placeKey, parsePlaces, formatLocalTime, parseForecast, needsRefresh, weatherStatus,
