@@ -646,7 +646,7 @@
   /**
    * The Inputs row from tizen.systeminfo VIDEOSOURCE: connected sources first, in the TV's order,
    * HDMI with its number and any name set on the TV. The tuner is left out (Live TV is an app tile).
-   * Returns [{ key, label, detail, source }], where source is what tvwindow.setSource takes.
+   * Returns [{ key, label, detail, source }], where source is the TV's own entry, as tvwindow.setSource needs.
    */
   function inputList(videoSource) {
     const connected = (videoSource && Array.isArray(videoSource.connected)) ? videoSource.connected : [];
@@ -656,7 +656,8 @@
       const n = Number.isFinite(s.number) ? s.number : 1;
       const base = s.type === 'HDMI' ? `HDMI ${n}` : s.type === 'AV' ? `AV ${n}` : s.type === 'COMP' ? `Component ${n}` : `${s.type} ${n}`;
       const name = typeof s.editName === 'string' && s.editName.trim() ? s.editName.trim().slice(0, 24) : '';
-      out.push({ key: `${s.type}:${n}`, label: base, detail: name && name !== base ? name : (s.signal === false ? 'No signal' : ''), source: { type: s.type, number: n } });
+      // tvwindow.setSource needs the TV's own source object, not a copy
+      out.push({ key: `${s.type}:${n}`, label: base, detail: name && name !== base ? name : (s.signal === false ? 'No signal' : ''), source: s });
     }
     return out;
   }
