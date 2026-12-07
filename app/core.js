@@ -109,6 +109,64 @@
     return s;
   }
 
+  /** Where settings live, and the shape they are saved in. Bump the version and add a step to MIGRATIONS to change it. */
+  const STORAGE_KEY = 'halftone.settings';
+  const SETTINGS_VERSION = 5;
+  const LEGACY_KEYS = ['tvl.v4', 'tvl.settings'];
+
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  /**
+   * Only the settings that differ from the defaults. Saving these, not everything, means a default
+   * changed in a later version reaches people who never touched that setting.
+   */
+  function settingsDiff(defaults, s) {
+    const out = {};
+    for (const k of Object.keys(s || {})) {
+      if (k === 'show') {
+        const show = {};
+        for (const [sec, on] of Object.entries(s.show || {})) if (!defaults.show || defaults.show[sec] !== on) show[sec] = on;
+        if (Object.keys(show).length) out.show = show;
+      } else if (!same(s[k], defaults[k])) out[k] = s[k];
+    }
+    return out;
+  }
+
+  /**
+   * Steps that bring a saved store up to the next version. Each takes the store at version n-1 and
+   * the per-profile defaults, and returns the store at version n.
+   */
+  const MIGRATIONS = {
+    // v4 saved every setting in full (written on the first run); keep only what differs from the defaults
+    5: (store, defaultsFor) => ({
+      ...store,
+      data: Object.fromEntries(Object.entries(store.data || {}).map(([id, s]) => [id, settingsDiff(defaultsFor(id), s)])),
+    }),
+  };
+
+  /**
+   * Read the saved store from raw storage values ({ key: string or null }), upgrading older formats.
+   * Returns { store, migrated }, where migrated is true when the caller should save the result
+   * and remove the legacy keys. Unreadable values start fresh.
+   */
+  function loadStore(raw, defaultsFor) {
+    const parse = (k) => { try { return JSON.parse(raw[k] || 'null'); } catch (e) { return null; } };
+    const fresh = { v: SETTINGS_VERSION, cur: 'you', ask: false, data: {} };
+    let store = parse(STORAGE_KEY);
+    let migrated = false;
+    if (!store || typeof store !== 'object') {
+      const v4 = parse('tvl.v4');
+      const v1 = parse('tvl.settings');
+      if (v4 && typeof v4 === 'object') store = { ...v4, v: 4 };
+      else if (v1 && typeof v1 === 'object') store = { v: 4, data: { you: v1 } };
+      else return { store: fresh, migrated: false };
+      migrated = true;
+    }
+    for (let n = (store.v || 4) + 1; n <= SETTINGS_VERSION; n++) { store = { ...MIGRATIONS[n](store, defaultsFor), v: n }; migrated = true; }
+    const data = store.data && typeof store.data === 'object' ? store.data : {};
+    return { store: { ...fresh, ...store, data }, migrated };
+  }
+
   /**
    * Swap an app tile with its visible neighbour. Hidden apps keep their place.
    * Returns a new order array (the input is not changed).
@@ -210,6 +268,7 @@
     normaliseName, findInstalledApp,
     DAYPART, WEATHER_PATTERN, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings,
+    STORAGE_KEY, SETTINGS_VERSION, LEGACY_KEYS, settingsDiff, loadStore,
     moveTile, pickNext, scrollOffset, ambientNudge, remoteAction,
   };
 });

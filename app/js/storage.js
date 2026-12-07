@@ -1,13 +1,17 @@
-/* Halftone storage: settings per profile, saved in localStorage.
+/* Halftone storage: settings per profile, saved in localStorage (the web app's own storage on the TV).
+   Only settings that differ from the defaults are saved, with a version (see HC.loadStore for migrations).
    Classic script: top-level names are shared with the other app/js files, which index.html loads in order. */
 'use strict';
 // ---- profiles + settings, saved per profile ----
 const DEF=()=>({theme:'auto',motion:'calm',pattern:'dots',psize:'fine',h24:false,unit:'C',city:'Melbourne',ambient:'5',wind:true,order:APPS.map(a=>a[0]),hidden:[],show:Object.fromEntries(SECS.map(s=>[s[0],true]))});
 const KIDS=()=>({...DEF(),theme:'riso',pattern:'ripple',hidden:['Browser','Plex','Live TV'],show:{...DEF().show,weather:false,inputs:false,edition:false}});
-let store={cur:'you',ask:false,data:{}};
-try{const v=JSON.parse(localStorage.getItem('tvl.v4')||'null');if(v)store={...store,...v};else{const o=JSON.parse(localStorage.getItem('tvl.settings')||'null');if(o)store.data.you=o}}catch(e){}
 const KNOWN={themes:Object.keys(THEMES),patterns:Object.keys(PATTERNS),apps:APPS.map(a=>a[0])};
-const load=id=>HC.mergeSettings(id==='kids'?KIDS():DEF(),store.data[id],KNOWN);
+const defaultsFor=id=>id==='kids'?KIDS():DEF();
+const readRaw=()=>{const r={};for(const k of [HC.STORAGE_KEY,...HC.LEGACY_KEYS]){try{r[k]=localStorage.getItem(k)}catch(e){r[k]=null}}return r};
+const writeStore=()=>{try{localStorage.setItem(HC.STORAGE_KEY,JSON.stringify(store))}catch(e){}};
+let {store,migrated}=HC.loadStore(readRaw(),defaultsFor);
+if(migrated){writeStore();try{HC.LEGACY_KEYS.forEach(k=>localStorage.removeItem(k))}catch(e){}}
+const load=id=>HC.mergeSettings(defaultsFor(id),store.data[id],KNOWN);
 let st=load(store.cur);
-const save=()=>{store.data[store.cur]=st;try{localStorage.setItem('tvl.v4',JSON.stringify(store))}catch(e){}};
+const save=()=>{store.data[store.cur]=HC.settingsDiff(defaultsFor(store.cur),st);writeStore()};
 const prev={hour:null,late:false};   // preview overrides, never saved
