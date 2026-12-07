@@ -16,6 +16,54 @@ test('the Weather pattern follows live conditions, with night variants', () => {
   assert.deepEqual(HC.resolvePattern('dots', 'rain', 15, false), ['dots', 15, null]);
 });
 
+test('sun times come from the forecast day that matches', () => {
+  const w = { days: ['2026-12-07', '2026-12-08'], sunrise: ['2026-12-07T05:55', '2026-12-08T05:56'], sunset: ['2026-12-07T20:41', '2026-12-08T20:42'] };
+  assert.deepEqual(HC.sunTimes(w, '2026-12-08'), { rise: 356, set: 1242 });
+  assert.equal(HC.sunTimes(w, '2026-12-09'), null);
+  assert.equal(HC.sunTimes({}, '2026-12-07'), null);
+});
+
+test('the parts of the day follow sunrise and sunset', () => {
+  const sun = { rise: 5 * 60 + 55, set: 20 * 60 + 41 };   // Melbourne in December
+  assert.deepEqual(HC.dayPartBounds(sun), { dawn: 310, day: 475, golden: 1151, night: 1271 });
+  assert.equal(HC.dayPartAt(5 * 60, sun), 'night');
+  assert.equal(HC.dayPartAt(5 * 60 + 10, sun), 'dawn');
+  assert.equal(HC.dayPartAt(12 * 60, sun), 'day');
+  assert.equal(HC.dayPartAt(17 * 60, sun), 'day');      // fixed hours would call this golden hour
+  assert.equal(HC.dayPartAt(19 * 60 + 30, sun), 'golden');
+  assert.equal(HC.dayPartAt(21 * 60 + 30, sun), 'night');
+  const london = { rise: 8 * 60, set: 15 * 60 + 50 };     // a short winter day
+  assert.equal(HC.dayPartAt(9 * 60, london), 'dawn');
+  assert.equal(HC.dayPartAt(15 * 60, london), 'golden');
+  assert.equal(HC.dayPartAt(17 * 60, london), 'night');
+});
+
+test('without sun times the parts fall back to fixed hours', () => {
+  assert.equal(HC.dayPartAt(6 * 60, null), 'dawn');
+  assert.equal(HC.dayPartAt(17 * 60, null), 'golden');
+});
+
+test('each part can use its own theme', () => {
+  const sun = { rise: 355, set: 1241 };
+  const themes = { dawn: 'riso', day: 'moss', golden: 'kraft', night: 'newsprint' };
+  assert.equal(HC.resolveTheme('auto', 12, { sun, themes }), 'moss');
+  assert.equal(HC.resolveTheme('auto', 23, { sun, themes }), 'newsprint');
+  assert.equal(HC.resolveTheme('auto', 19, { minute: 30, sun }), 'kraft');
+  assert.equal(HC.resolveTheme('kraft', 3, { sun, themes }), 'kraft');
+});
+
+test('previewing a part lands inside it', () => {
+  const sun = { rise: 355, set: 1241 };
+  for (const part of ['dawn', 'day', 'golden', 'night']) assert.equal(HC.dayPartAt(HC.dayPartMiddle(part, sun), sun), part);
+  for (const part of ['dawn', 'day', 'golden', 'night']) assert.equal(HC.dayPartAt(HC.dayPartMiddle(part, null), null), part);
+});
+
+test('saved part-of-day themes are repaired if a theme disappears', () => {
+  const defaults = { theme: 'auto', pattern: 'dots', motion: 'calm', order: [], hidden: [], show: {}, dayThemes: { dawn: 'riso', night: 'nightpaper' } };
+  const s = HC.mergeSettings(defaults, { dayThemes: { night: 'gone' } }, { themes: ['riso', 'nightpaper'], patterns: ['dots'], apps: [] });
+  assert.deepEqual(s.dayThemes, { dawn: 'riso', night: 'nightpaper' });
+});
+
 test('dayPart maps hours to the right part of the day', () => {
   assert.equal(HC.dayPart(0)[2], 'Night');
   assert.equal(HC.dayPart(4)[2], 'Night');

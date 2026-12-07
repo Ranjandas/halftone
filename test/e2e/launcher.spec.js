@@ -152,10 +152,25 @@ test.describe('features', () => {
     await openApp(page);
     await press(page, 's');
     await page.locator('[data-theme="auto"]').click();
-    await page.locator('[data-prev="hour"][data-val="23"]').click();
+    await page.locator('[data-prev="part"][data-val="night"]').click();
     const paper = await page.evaluate(() => document.getElementById('stage').style.getPropertyValue('--paper'));
     expect(paper).toBe('#25272b');
     await expect(page.locator('#stage')).toHaveClass(/warm/);
+  });
+
+  test('follows the day: parts start at the real sunrise and sunset, each with its own theme', async ({ page }) => {
+    await openApp(page);
+    await press(page, 's');
+    await expect(page.locator('#dayNote')).toHaveText('Times follow sunrise and sunset in Melbourne');
+    await expect(page.locator('#dayThemes')).toContainText('Dawn from 5:10 am');
+    await expect(page.locator('#dayThemes')).toContainText('Night from 9:11 pm');
+    await page.locator('[data-dpart="night"][data-val="moss"]').click();
+    await expect(page.locator('[data-dpart="night"][data-val="moss"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-prev="part"][data-val="night"]').click();
+    expect(await page.evaluate(() => document.getElementById('stage').style.getPropertyValue('--paper'))).toBe('#e8e6d5');
+    await page.reload();
+    await press(page, 's');
+    await expect(page.locator('[data-dpart="night"][data-val="moss"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('wind-down: a long session shows a gentle nudge', async ({ page }) => {

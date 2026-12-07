@@ -19,13 +19,15 @@ function act(b){
   else if(d.act==='reset'){st=store.cur==='kids'?KIDS():DEF();flash();rerender('[data-act=reset]')}
   else if(d.prof)switchProfile(d.prof);
   else if(d.pat){st.pattern=d.pat;flash();rerender(`[data-pat=${d.pat}]`)}
+  else if(d.dpart){st.dayThemes={...st.dayThemes,[d.dpart]:d.val};if(st.theme!=='auto')st.theme='auto';flash();rerender(`[data-dpart=${d.dpart}][data-val=${d.val}]`)}
   else if(d.theme){st.theme=d.theme;flash();rerender(`[data-theme=${d.theme}]`)}
   else if(d.tog){st.show[d.tog]=!st.show[d.tog];rerender(`[data-tog=${d.tog}]`)}
   else if(d.pref){const k=d.pref,v=d.val;if(k==='ask')store.ask=v==='true';else st[k]=(k==='h24'||k==='wind')?v==='true':v;rerender(`[data-pref=${k}][data-val="${v}"]`)}
-  else if(d.prev){const k=d.prev,v=d.val;if(k==='hour')prev.hour=v==='live'?null:+v;else prev.late=v==='true';rerender(`[data-prev=${k}][data-val="${v}"]`)}
+  else if(d.prev){const k=d.prev,v=d.val;if(k==='part')prev.part=v==='live'?null:v;else prev.late=v==='true';rerender(`[data-prev=${k}][data-val="${v}"]`)}
 }
 stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.focus({preventScroll:true});act(b)});
-stage.addEventListener('mouseover',e=>{const b=e.target.closest('.f');if(b&&!moving&&document.activeElement!==b)b.focus({preventScroll:true})});
+// hovering moves focus, except away from a text field someone is typing in
+stage.addEventListener('mouseover',e=>{const b=e.target.closest('.f');if(b&&!moving&&document.activeElement!==b&&document.activeElement?.tagName!=='INPUT')b.focus({preventScroll:true})});
 
 // ---- spatial navigation + keep focus in view ----
 // the stage never scrolls natively (rows scroll by transform); typing in a field would otherwise scroll it

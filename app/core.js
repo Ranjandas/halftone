@@ -7,8 +7,12 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  /** Parts of the day for the "Follows the day" theme: [start hour, theme key, label]. */
-  const DAYPART = [[5, 'riso', 'Dawn'], [9, 'seaglass', 'Day'], [16, 'kraft', 'Golden hour'], [19, 'nightpaper', 'Night']];
+  /**
+   * Parts of the day for the "Follows the day" theme: [fallback start hour, default theme, label, key].
+   * With sunrise and sunset known, the parts follow the sun instead (see dayPartBounds).
+   */
+  const DAYPART = [[5, 'riso', 'Dawn', 'dawn'], [9, 'seaglass', 'Day', 'day'], [16, 'kraft', 'Golden hour', 'golden'], [19, 'nightpaper', 'Night', 'night']];
+  const DAY_THEMES = Object.fromEntries(DAYPART.map((p) => [p[3], p[1]]));
 
   /**
    * Weather icon -> [wallpaper pattern, rotation in degrees, falling motion] for the "Weather" pattern.
@@ -29,9 +33,53 @@
     return part;
   }
 
-  /** The theme actually shown: the chosen one, or the part of the day's theme for "auto". */
-  function resolveTheme(choice, hour) {
-    return choice === 'auto' ? dayPart(hour)[1] : choice;
+  /**
+   * Sunrise and sunset for a date (YYYY-MM-DD) from a parsed forecast, as minutes after midnight
+   * in the place's own time: { rise, set }, or null when the forecast doesn't cover that day.
+   */
+  function sunTimes(w, date) {
+    const i = w && Array.isArray(w.days) ? w.days.indexOf(date) : -1;
+    if (i < 0) return null;
+    const rise = timeOf((w.sunrise || [])[i]);
+    const set = timeOf((w.sunset || [])[i]);
+    return rise && set ? { rise: rise.h * 60 + rise.m, set: set.h * 60 + set.m } : null;
+  }
+
+  /**
+   * When each part of the day starts, in minutes after midnight. Dawn starts 45 minutes before sunrise,
+   * day 2 hours after it, golden hour 90 minutes before sunset and night 30 minutes after it.
+   * Without sun times, the fixed hours in DAYPART.
+   */
+  function dayPartBounds(sun) {
+    if (!sun) return Object.fromEntries(DAYPART.map((p) => [p[3], p[0] * 60]));
+    const golden = sun.set - 90;
+    return { dawn: sun.rise - 45, day: Math.min(sun.rise + 120, golden), golden, night: sun.set + 30 };
+  }
+
+  /** The part of the day ('dawn', 'day', 'golden' or 'night') at a time in minutes after midnight. */
+  function dayPartAt(minutes, sun) {
+    const b = dayPartBounds(sun);
+    if (minutes >= b.night || minutes < b.dawn) return 'night';
+    if (minutes >= b.golden) return 'golden';
+    if (minutes >= b.day) return 'day';
+    return 'dawn';
+  }
+
+  /** A time in the middle of a part of the day, in minutes after midnight (for previewing it). */
+  function dayPartMiddle(part, sun) {
+    const b = dayPartBounds(sun);
+    const next = { dawn: b.day, day: b.golden, golden: b.night, night: b.dawn + 1440 }[part];
+    return Math.round((b[part] + next) / 2) % 1440;
+  }
+
+  /**
+   * The theme actually shown: the chosen one, or for "auto" the theme picked for the part of the day.
+   * opts: { minute, sun (from sunTimes), themes (part -> theme key) }.
+   */
+  function resolveTheme(choice, hour, opts = {}) {
+    if (choice !== 'auto') return choice;
+    const part = dayPartAt(hour * 60 + (opts.minute || 0), opts.sun || null);
+    return (opts.themes && opts.themes[part]) || DAY_THEMES[part];
   }
 
   /**
@@ -115,6 +163,11 @@
     const s = { ...defaults, ...v, show: { ...defaults.show, ...(v.show || {}) } };
     if (s.theme !== 'auto' && !known.themes.includes(s.theme)) s.theme = 'auto';
     if (!known.patterns.includes(s.pattern)) s.pattern = defaults.pattern;
+    if (defaults.dayThemes) {
+      const dt = { ...defaults.dayThemes, ...(v.dayThemes && typeof v.dayThemes === 'object' ? v.dayThemes : {}) };
+      for (const k of Object.keys(defaults.dayThemes)) if (!known.themes.includes(dt[k])) dt[k] = defaults.dayThemes[k];
+      s.dayThemes = dt;
+    }
     if (!['still', 'calm', 'eink'].includes(s.motion)) s.motion = defaults.motion || 'calm';
     const order = Array.isArray(s.order) ? s.order : [];
     s.order = [...order.filter((n) => known.apps.includes(n)), ...known.apps.filter((n) => !order.includes(n))];
@@ -391,7 +444,7 @@
 
   return {
     normaliseName, findInstalledApp,
-    DAYPART, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
+    DAYPART, DAY_THEMES, sunTimes, dayPartBounds, dayPartAt, dayPartMiddle, WEATHER_PATTERN, WEATHER_PATTERN_NIGHT, dayPart, resolveTheme, resolvePattern, greeting, formatDuration, clockParts,
     temperature, windSpeed, dayOfYear, wordOfTheDay, isLongSession, isQuietHour, cycle, mergeSettings,
     WMO, describeWeather, WEATHER_REFRESH_MS, WEATHER_STALE_MS, DEFAULT_PLACE, SAMPLE_PLACES, forecastUrl, placeSearchUrl,
     placeKey, parsePlaces, formatLocalTime, parseForecast, needsRefresh, weatherStatus,
