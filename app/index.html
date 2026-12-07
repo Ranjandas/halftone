@@ -14,6 +14,7 @@
    PICTURE slow ink blooms printed through a dot screen, drifting or refreshing in e-ink steps
    COLOUR  one paper + one ink + five muted process inks per theme; focus = inverted ink block
    LAYOUT  1920x1080 stage scaled to fit, 5% safe area: time left, weather right, rows at bottom */
+html{--fibre-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .44 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtree,system-ui,sans-serif}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--paper);color:var(--ink);transition:background .6s,color .6s}
 .serif{font-family:Literata,Georgia,serif}
@@ -30,11 +31,22 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 @keyframes f4{0%{transform:translate(1000px,700px) scale(1.2) rotate(0)}100%{transform:translate(200px,-200px) scale(.8) rotate(90deg)}}
 @keyframes f5{0%{transform:translate(600px,100px) scale(.6)}100%{transform:translate(1100px,350px) scale(1.1)}}
 .still .b{animation-play-state:paused}
-/* On the TV, a 70px blur on five moving 1000px blobs costs ~6 fps (measured on an S90H); the blobs are already
-   soft radial gradients under the halftone screen, so drop the blur there and let the gradient fade further. */
-.tv .b{filter:none;--fade:74%}
+/* TV render path. Measured on an S90H (Chromium 130, armv7), Flowing motion ran at ~6 fps on the desktop path:
+   - masking, filtering or blending over the moving blobs re-rasterises the whole 2.7k sheet every frame, so on the
+     TV the dot screen is a still paper layer with holes (#scr, mask-composite) laid over the inks, the paper fibre
+     is printed onto that layer instead of multiplied over everything, and the 70px blur and saturate are dropped;
+   - the GPU is fill-rate bound, so the five blobs are a little smaller (820px).
+   Result: 58-60 fps with Flowing motion. The web demo keeps the original path. */
+#scr{display:none}
+.tv #scr{display:block;position:absolute;inset:-400px;transform:rotate(var(--rot,15deg));pointer-events:none;background:var(--fibre-img),var(--paper);background-blend-mode:multiply;
+  -webkit-mask:linear-gradient(#000 0 0),var(--pm);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0),var(--pm);mask-composite:exclude}
+.tv .smooth #scr,.tv #fibre{display:none}
+.tv #inks{filter:none;-webkit-mask:none;mask:none}
+.tv .b{filter:none;width:820px;height:820px;--fade:74%}
+/* a filter on the moving wallpaper would re-rasterise it every frame too; tint it with a still layer instead */
+.tv .warm #wp{filter:none}.tv .warm #wp::after{content:"";position:absolute;inset:0;background:rgba(110,62,18,.16)}
 /* halftone screen: paper-coloured sheet with round holes; the inks show through as dots */
-#fibre{position:absolute;inset:0;opacity:var(--fo,.5);mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .44 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#fibre{position:absolute;inset:0;opacity:var(--fo,.5);mix-blend-mode:multiply;background-image:var(--fibre-img)}
 #wash{position:absolute;inset:0;background:radial-gradient(ellipse 900px 640px at 18% 26%,var(--paper) 0%,transparent 70%),linear-gradient(0deg,var(--paper) 0%,transparent 30%);opacity:.8}
 #flash{position:absolute;inset:0;background:var(--ink);opacity:0;pointer-events:none;z-index:50}
 #flash.go{animation:flash .45s steps(3)}@keyframes flash{0%{opacity:0}33%{opacity:.9}66%{opacity:.15;background:var(--paper)}100%{opacity:0}}
@@ -84,7 +96,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 </head>
 <body>
 <div id="stage">
-  <div id="wp"><div id="inks"><div class="b" style="--an:f1;--d:34s;background:radial-gradient(circle,var(--c1),transparent var(--fade,65%))"></div><div class="b" style="--an:f2;--d:41s;background:radial-gradient(circle,var(--c2),transparent var(--fade,65%))"></div><div class="b" style="--an:f3;--d:47s;background:radial-gradient(circle,var(--c3),transparent var(--fade,65%))"></div><div class="b" style="--an:f4;--d:53s;background:radial-gradient(circle,var(--c4),transparent var(--fade,65%))"></div><div class="b" style="--an:f5;--d:29s;background:radial-gradient(circle,var(--c5),transparent var(--fade,65%))"></div></div><div id="wash"></div><div id="fibre"></div></div>
+  <div id="wp"><div id="inks"><div class="b" style="--an:f1;--d:34s;background:radial-gradient(circle,var(--c1),transparent var(--fade,65%))"></div><div class="b" style="--an:f2;--d:41s;background:radial-gradient(circle,var(--c2),transparent var(--fade,65%))"></div><div class="b" style="--an:f3;--d:47s;background:radial-gradient(circle,var(--c3),transparent var(--fade,65%))"></div><div class="b" style="--an:f4;--d:53s;background:radial-gradient(circle,var(--c4),transparent var(--fade,65%))"></div><div class="b" style="--an:f5;--d:29s;background:radial-gradient(circle,var(--c5),transparent var(--fade,65%))"></div></div><div id="scr"></div><div id="wash"></div><div id="fibre"></div></div>
 
   <!-- HOME (scrolls with focus, like a TV launcher) -->
   <main id="home" data-scroll data-base="0">
@@ -234,10 +246,10 @@ const PATTERNS={
 PATTERNS.weather={name:'Weather',r:0,m:()=>''};
 
 // ---- profiles + settings, saved per profile ----
-// Smooth motion is too heavy for TV GPUs; e-ink steps keep the wallpaper alive at 60 fps there.
+// TVs get a cheaper wallpaper render path (see .tv in the styles)
 const ON_TV=/SMART-TV|Tizen/i.test(navigator.userAgent)||typeof tizen!=='undefined';
 if(ON_TV)document.documentElement.classList.add('tv');
-const DEF=()=>({theme:'auto',motion:ON_TV?'eink':'calm',pattern:'dots',psize:'fine',h24:false,unit:'C',city:'Melbourne',ambient:'5',wind:true,order:APPS.map(a=>a[0]),hidden:[],show:Object.fromEntries(SECS.map(s=>[s[0],true]))});
+const DEF=()=>({theme:'auto',motion:'calm',pattern:'dots',psize:'fine',h24:false,unit:'C',city:'Melbourne',ambient:'5',wind:true,order:APPS.map(a=>a[0]),hidden:[],show:Object.fromEntries(SECS.map(s=>[s[0],true]))});
 const KIDS=()=>({...DEF(),theme:'riso',pattern:'ripple',hidden:['Browser','Plex','Live TV'],show:{...DEF().show,weather:false,inputs:false,edition:false}});
 let store={cur:'you',ask:false,data:{}};
 try{const v=JSON.parse(localStorage.getItem('tvl.v4')||'null');if(v)store={...store,...v};else{const o=JSON.parse(localStorage.getItem('tvl.settings')||'null');if(o)store.data.you=o}}catch(e){}
@@ -266,7 +278,8 @@ function apply(){
   r.setProperty('--bo',t.dark?'.55':'.8');r.setProperty('--fo',t.dark?'.25':'.55');
   const [pk,rot]=HC.resolvePattern(st.pattern,wx().i,PATTERNS[st.pattern].r),P=PATTERNS[pk];
   r.setProperty('--pm',P.m(st.psize==='coarse'?14:8));r.setProperty('--rot',rot+'deg');
-  $('inks').style.animation=st.pattern==='weather'&&pk==='lines'&&st.motion!=='still'?'rain 1.6s steps(4) infinite':'';
+  $('inks').style.animation=$('scr').style.animation=st.pattern==='weather'&&pk==='lines'&&st.motion!=='still'?'rain 1.6s steps(4) infinite':'';
+  $('wp').classList.toggle('smooth',pk==='none');
   $('wp').classList.toggle('still',st.motion==='still');
   r.setProperty('--ease',st.motion==='eink'?'steps(14,jump-none)':'ease-in-out');r.setProperty('--spd',st.motion==='eink'?'.7':'1');
   document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('hide',!st.show[el.dataset.sec]));
