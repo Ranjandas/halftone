@@ -77,7 +77,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Figtr
 #toast{transition:opacity .2s steps(2)}#toast.off{opacity:0}
 @media (prefers-reduced-motion:reduce){.b{animation-play-state:paused}.f{transition:none}}
 /* ---- v4: posters, ambient, profiles, move mode, scrolling ---- */
-#home,#panel{transition:transform .3s steps(3)}
+/* scrolling glides; the E-ink steps motion setting keeps the stepped page turn */
+#home,#panel{transition:transform .32s cubic-bezier(.2,.7,.25,1);will-change:transform}
+.eink #home,.eink #panel{transition:transform .3s steps(3)}
 #home{position:absolute;left:0;top:0;width:1920px;min-height:1080px;box-sizing:border-box;padding:64px 104px 72px;display:flex;flex-direction:column;gap:28px}
 @keyframes rain{to{-webkit-mask-position:0 56px;mask-position:0 56px}}
 .rule{border-bottom:2px solid var(--rule)}
@@ -280,7 +282,7 @@ function apply(){
   r.setProperty('--pm',P.m(st.psize==='coarse'?14:8));r.setProperty('--rot',rot+'deg');
   $('inks').style.animation=$('scr').style.animation=st.pattern==='weather'&&pk==='lines'&&st.motion!=='still'?'rain 1.6s steps(4) infinite':'';
   $('wp').classList.toggle('smooth',pk==='none');
-  $('wp').classList.toggle('still',st.motion==='still');
+  $('wp').classList.toggle('still',st.motion==='still');stage.classList.toggle('eink',st.motion==='eink');
   r.setProperty('--ease',st.motion==='eink'?'steps(14,jump-none)':'ease-in-out');r.setProperty('--spd',st.motion==='eink'?'.7':'1');
   document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('hide',!st.show[el.dataset.sec]));
   tick();weather();
